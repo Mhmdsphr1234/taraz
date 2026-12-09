@@ -1,0 +1,142 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { AppProvider, useApp } from './hooks/app';
+import { Hosts, Shell } from './components/Shell';
+import { TxnForm } from './components/TxnForm';
+import Dashboard from './pages/Dashboard';
+import Setup from './pages/Setup';
+import Lock from './pages/Lock';
+import { db } from './db/db';
+import { maybeAutoBackup, processRecurring, getSyncSettings, AppError } from './db/repo';
+import { syncNow } from './services/sync';
+import { initPwa } from './services/pwa';
+import { isDarkTheme } from './components/Shell';
+
+const Accounts = lazy(() => import('./pages/Accounts'));
+const Transactions = lazy(() => import('./pages/Transactions'));
+const Budgets = lazy(() => import('./pages/Budgets'));
+const Goals = lazy(() => import('./pages/Goals'));
+const Recurring = lazy(() => import('./pages/Recurring'));
+const Calendar = lazy(() => import('./pages/Calendar'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Categories = lazy(() => import('./pages/Categories'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Backup = lazy(() => import('./pages/Backup'));
+const SyncPage = lazy(() => import('./pages/Sync'));
+const About = lazy(() => import('./pages/About'));
+
+function Page() {
+  const { route } = useApp();
+  switch (route.page) {
+    case 'accounts': return <Accounts />;
+    case 'transactions': return <Transactions />;
+    case 'budgets': return <Budgets />;
+    case 'goals': return <Goals />;
+    case 'recurring': return <Recurring />;
+    case 'calendar': return <Calendar />;
+    case 'reports': return <Reports />;
+    case 'categories': return <Categories />;
+    case 'settings': return <Settings />;
+    case 'backup': return <Backup />;
+    case 'sync': return <SyncPage />;
+    case 'about': return <About />;
+    default: return <Dashboard />;
+  }
+}
+
+/** Applies language, direction, theme and accent to <html>. */
+function useDocumentSettings() {
+  const { settings } = useApp();
+  useEffect(() => {
+    const d = document.documentElement;
+    const apply = () => {
+      d.lang = settings.lang;
+      d.dir = settings.lang === 'fa' ? 'rtl' : 'ltr';
+      const dark = isDarkTheme(settings.theme);
+      d.dataset.theme = dark ? 'dark' : 'light';
+      d.dataset.accent = settings.accent;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1020' : '#eef1f9');
+      document.title = settings.lang === 'fa' ? 'تراز – مدیریت هوشمند مالی' : 'Taraz – Smart money management';
+    };
+    apply();
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    mq?.addEventListener?.('change', apply);
+    return () => mq?.removeEventListener?.('change', apply);
+  }, [settings.lang, settings.theme, settings.accent]);
+}
+
+/** Startup + background jobs: recurring catch-up, automatic backups, sync when online. */
+function useBackgroundJobs(active: boolean) {
+  const { t, toast, digits } = useApp();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!active || started.current) return;
+    started.current = true;
+    const tick = async (first = false) => {
+      try {
+        const r = await processRecurring(db);
+        if (r.posted > 0) toast(t('posted_n', { n: digits(r.posted) }));
+        if (first && r.blocked > 0) toast(t('insufficient_rec'), 'bad');
+      } catch (e) { console.error(e); }
+      try { await maybeAutoBackup(db); } catch (e) { console.error(e); }
+      try {
+        const s = await getSyncSettings(db);
+        if (s.enabled && s.auto && s.url && s.token && navigator.onLine) await syncNow(db);
+      } catch (e) { if (!(e instanceof AppError)) console.error(e); }
+    };
+    tick(true);
+    const id = window.setInterval(() => tick(), 15 * 60_000);
+    const online = () => tick();
+    window.addEventListener('online', online);
+    return () => { window.clearInterval(id); window.removeEventListener('online', online); };
+  }, [active, t, toast, digits]);
+}
+
+function Root() {
+  const app = useApp();
+  const { ready, currency, settings, txnForm, t } = app;
+  const [unlocked, setUnlocked] = useState(false);
+  const [update, setUpdate] = useState<null | (() => void)>(null);
+  useDocumentSettings();
+  useEffect(() => { initPwa((reload) => setUpdate(() => reload)); }, []);
+  const locked = settings.lockEnabled && !unlocked;
+  useBackgroundJobs(ready && !!currency && settings.onboarded && !locked);
+  useEffect(() => {
+    if (!settings.lockEnabled || !settings.lockOnHide) return;
+    let hiddenAt = 0;
+    const on = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 30_000) setUnlocked(false);
+    };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [settings.lockEnabled, settings.lockOnHide]);
+
+  if (!ready) return null;
+  if (locked) return <><Lock onUnlock={() => setUnlocked(true)} /><Hosts /></>;
+  if (!currency || !settings.onboarded) return <><Setup /><Hosts /></>;
+  return (
+    <>
+      <Shell>
+        <Suspense fallback={<div className="muted p-6">…</div>}>
+          <Page />
+        </Suspense>
+      </Shell>
+      {txnForm && <TxnForm key={JSON.stringify(txnForm).length + (txnForm.edit?.id ?? txnForm.duplicate?.id ?? 'new')} />}
+      {update && (
+        <div className="toast no-print" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {t('update_ready')}
+          <button type="button" className="btn btn-sm btn-primary" onClick={update}>{t('reload')}</button>
+        </div>
+      )}
+      <Hosts />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Root />
+    </AppProvider>
+  );
+}

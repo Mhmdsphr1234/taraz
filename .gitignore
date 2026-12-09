@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+server/node_modules
+server/dist
+server/data
+*.db
+*.db-*
+screenshots/tmp
+.DS_Store
+*.tsbuildinfo
