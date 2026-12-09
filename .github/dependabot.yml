@@ -1,0 +1,49 @@
+# Weekly dependency updates. Minor/patch bumps are grouped into one PR per ecosystem to keep the noise low;
+# security updates are opened on their own as soon as an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    commit-message: { prefix: "deps" }
+    groups:
+      app-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
+    labels: [dependencies, server]
+    commit-message: { prefix: "deps(server)" }
+    groups:
+      server-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /electron
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
+    labels: [dependencies, windows]
+    commit-message: { prefix: "deps(electron)" }
+    groups:
+      electron-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /worker
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
+    labels: [dependencies, worker]
+    commit-message: { prefix: "deps(worker)" }
+    groups:
+      worker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
+    labels: [dependencies, ci]
+    commit-message: { prefix: "ci" }
+    groups:
+      actions:
+        patterns: ["*"]

@@ -46,7 +46,7 @@ const codeEl = A.page.locator('div[dir=ltr]').filter({ hasText: /^[0-9A-Z]{4}(-[
 await codeEl.waitFor({ timeout: 30000 });
 const code = (await codeEl.innerText()).trim();
 ok(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){6}$/.test(code), 'sync code shown: ' + code.slice(0, 4) + '-…');
-ok(await A.page.locator('svg').filter({ has: A.page.locator('path, rect') }).count() > 0, 'QR code rendered');
+ok(await A.page.locator('img[alt="QR"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false), 'QR code rendered');
 await A.page.waitForTimeout(1500);
 const toastA = await A.page.locator('.toast').innerText().catch(() => '');
 console.log('A toast:', toastA);

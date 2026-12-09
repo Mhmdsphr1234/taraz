@@ -1,0 +1,86 @@
+# Runs on every push to main and on every pull request (including PRs from forks).
+# Read-only token, no secrets: a PR can never sign, publish or deploy anything.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck · Tests · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (app + tests)
+        run: npx tsc -b
+      - name: Unit & integration tests
+        run: npm test
+      - name: Build web app (PWA)
+        run: npm run build
+      - name: Build native web bundle (Android/Windows)
+        run: npx vite build --mode native
+      - name: Sync server – install, typecheck, build
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+      - name: Worker – embed site
+        run: node worker/build-site.mjs
+      - name: Electron main process – syntax check
+        run: node --check electron/main.cjs
+      - name: Release notes extractor
+        run: node scripts/changelog-section.mjs "$(node -p "require('./package.json').version")" > /dev/null
+
+  audit:
+    name: npm audit (shipped dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Fails on high/critical advisories in anything that ships to users (app runtime deps, sync server).
+      - name: App runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Sync server dependencies
+        working-directory: server
+        run: npm audit --omit=dev --audit-level=high
+      # Build tooling is reported but does not fail the build (it never ships to users).
+      - name: Full report (informational)
+        run: |
+          npm audit || true
+          (cd electron && npm audit) || true
+          (cd worker && npm audit) || true
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

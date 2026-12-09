@@ -4,11 +4,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
 
 // Strict Content-Security-Policy for production builds (dev needs inline scripts for hot reload).
-// connect-src allows http/https only so the app can reach the user's own sync server.
+// connect-src: https (own sync server); native apps also allow http for a self-hosted server on the home network.
+// The Worker additionally sends a stricter CSP header (server/src/headers.ts) incl. frame-ancestors 'none'.
 // Native builds (`vite build --mode native`, used for the Android/Windows apps): Capacitor injects its
 // bridge as an inline script, so inline scripts are allowed there; no service worker is generated.
 function cspFor(native: boolean): string {
-  return "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" + (native ? " 'unsafe-inline'" : '') + "; connect-src 'self' http: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+  return "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" + (native ? " 'unsafe-inline'" : '') + "; connect-src 'self' " + (native ? 'http: ' : '') + "https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
 }
 function csp(native: boolean): Plugin {
   return {

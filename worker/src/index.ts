@@ -5,6 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RateLimiter, SyncCore, ensureSchema, type EncOp, type Sql } from '../../server/src/core';
 import { handleApi, json, tokenSpace } from '../../server/src/http';
+import { SITE_SECURITY_HEADERS } from '../../server/src/headers';
 import { SITE } from './site.gen';
 
 interface Env {
@@ -37,7 +38,7 @@ export class SyncSpace extends DurableObject<Env> {
       pull: (space: string, since: number, limit: number) => this.core.pull(space, since, limit),
       stats: (space: string) => this.core.stats(space),
       deleteSpace: (space: string) => { st.transactionSync(() => this.core.deleteSpace(space)); }
-    }, { spaceLimiter: this.limiter });
+    }, { spaceLimiter: this.limiter, devLocalhost: false });
   }
 }
 
@@ -48,10 +49,11 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
-      if (req.method === 'OPTIONS' || url.pathname === '/api/info') return handleApi(req, noBackend);
-      if (!ipLimiter.allow(req.headers.get('cf-connecting-ip') ?? '')) return json(req, 429, { error: 'rate_limited' });
+      const ip = req.headers.get('cf-connecting-ip') ?? '';
+      if (!ipLimiter.allow(ip)) return json(req, 429, { error: 'rate_limited' }, [], false);
+      if (req.method === 'OPTIONS' || url.pathname === '/api/info') return handleApi(req, noBackend, { devLocalhost: false });
       const space = await tokenSpace(req);
-      if (!space) return json(req, 401, { error: 'unauthorized' });
+      if (!space) return json(req, 401, { error: 'unauthorized' }, [], false);
       return env.SPACE.get(env.SPACE.idFromName(space)).fetch(req);
     }
     return serveSite(req, url);
@@ -74,25 +76,23 @@ function body(path: string): string | Uint8Array {
 
 /** Static files of the PWA. Hashed /assets/* are immutable; index.html, sw.js and the manifest always revalidate. */
 function serveSite(req: Request, url: URL): Response {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+  const plain = { ...SITE_SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' };
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { ...plain, allow: 'GET, HEAD' } });
   let path = url.pathname;
   if (path.endsWith('/')) path += 'index.html';
   if (!SITE[path]) {
     // SPA fallback for page navigations; real 404 for missing files
-    if (/\.[a-z0-9]+$/i.test(path)) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    if (/\.[a-z0-9]+$/i.test(path)) return new Response('Not found', { status: 404, headers: plain });
     path = '/index.html';
   }
   const f = SITE[path];
   const immutable = path.startsWith('/assets/');
   const headers: Record<string, string> = {
+    ...SITE_SECURITY_HEADERS,
     'content-type': f.t,
     etag: f.e,
-    'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
-    'x-content-type-options': 'nosniff',
-    'referrer-policy': 'no-referrer',
-    'permissions-policy': 'camera=(self), microphone=(), geolocation=()'
+    'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache'
   };
-  if (path.endsWith('.html')) headers['x-frame-options'] = 'DENY';
   if (req.headers.get('if-none-match') === f.e) return new Response(null, { status: 304, headers });
   return new Response(req.method === 'HEAD' ? null : body(path), { headers });
 }

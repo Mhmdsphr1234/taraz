@@ -216,10 +216,14 @@ export class SyncCore {
 /** Origins of the official apps (Android: Capacitor, Windows: Electron) allowed to call a sync server cross-origin. */
 export const APP_ORIGINS = ['app://taraz', 'https://localhost', 'capacitor://localhost', 'http://localhost'];
 
-export function corsOriginFor(origin: string | null, extra: string[] = []): string | null {
+/**
+ * Exact-match CORS: the official app origins, any `extra` origin, and (only when `devLocalhost` is on) local dev
+ * servers such as http://localhost:5173. The public Worker runs with devLocalhost off.
+ */
+export function corsOriginFor(origin: string | null, extra: string[] = [], devLocalhost = true): string | null {
   if (!origin) return null;
   if (APP_ORIGINS.includes(origin) || extra.includes(origin) || extra.includes('*')) return origin;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  if (devLocalhost && /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)) return origin;
   return null;
 }
 

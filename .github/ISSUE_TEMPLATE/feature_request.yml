@@ -1,0 +1,28 @@
+name: 💡 پیشنهاد قابلیت / Feature request
+description: ایده‌ای برای بهتر شدن تراز / An idea to make Taraz better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه مشکلی را حل می‌کند؟ / What problem does it solve?
+      placeholder: "وقتی ... می‌خواهم ..., اما ... / When I ..., I want to ..., but ..."
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: راه‌حل پیشنهادی / Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: راه‌های دیگر / Alternatives considered
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: اصول پروژه / Project principles
+      options:
+        - label: بدون اینترنت هم کار می‌کند و به سرور یا حساب کاربری نیاز ندارد / Works offline, needs no server or account
+          required: true

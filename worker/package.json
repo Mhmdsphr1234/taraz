@@ -1,0 +1,12 @@
+{
+  "name": "taraz-worker",
+  "private": true,
+  "description": "Cloudflare Worker that serves the Taraz web app and the end-to-end encrypted sync API",
+  "scripts": {
+    "build": "cd .. && npm run build && node worker/build-site.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

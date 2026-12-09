@@ -144,7 +144,7 @@ export const BackupSchema = z.object({
   exportedAt: z.number().int(),
   appVersion: z.string(),
   profile: ProfileSchema,
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
   data: z.object({
     accounts: z.array(AccountSchema),
     categories: z.array(CategorySchema),
@@ -275,4 +275,30 @@ export function fromPrototype(raw: unknown): unknown | null {
     settings: { userName: o.set.name ?? '', lang: o.set.lang === 'fa' ? 'fa' : 'en' },
     data: { accounts, categories, transactions, budgets: [], recurring: [], goals: [], goalEntries: [], images: [] }
   };
+}
+
+// ---------- sync: defense-in-depth validation of decrypted remote records ----------
+
+const SYNC_RECORD_SCHEMAS: Record<string, z.ZodTypeAny> = {
+  profile: ProfileSchema,
+  accounts: AccountSchema,
+  categories: CategorySchema,
+  transactions: TxnSchema,
+  budgets: BudgetSchema,
+  recurring: RecurringSchema,
+  goals: GoalSchema,
+  goalEntries: GoalEntrySchema,
+  images: ImageSchema
+};
+
+/**
+ * True when a decrypted record from the sync server has the same shape a backup file must have.
+ * Only devices that know the sync code can write (AES-GCM is authenticated), so this guards against
+ * buggy/old clients and corrupted data rather than outsiders. Tombstones only need valid metadata.
+ */
+export function isValidSyncRecord(table: string, rec: unknown): boolean {
+  const schema = SYNC_RECORD_SCHEMAS[table];
+  if (!schema || !rec || typeof rec !== 'object') return false;
+  if ((rec as { deleted?: unknown }).deleted === 1) return z.object(meta).safeParse(rec).success;
+  return schema.safeParse(rec).success;
 }
