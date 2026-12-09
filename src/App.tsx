@@ -10,6 +10,7 @@ import { db, requestPersistence } from './db/db';
 import { maybeAutoBackup, processRecurring, getSyncSettings, AppError } from './db/repo';
 import { syncNow } from './services/sync';
 import { initPwa } from './services/pwa';
+import { initNativeBack, setNativeTheme } from './services/native';
 import { isDarkTheme } from './components/Shell';
 
 const Accounts = lazy(() => import('./pages/Accounts'));
@@ -56,6 +57,7 @@ function useDocumentSettings() {
       d.dataset.theme = dark ? 'dark' : 'light';
       d.dataset.accent = settings.accent;
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1020' : '#eef1f9');
+      void setNativeTheme(dark);
       document.title = settings.lang === 'fa' ? 'تراز – مدیریت هوشمند مالی' : 'Taraz – Smart money management';
     };
     apply();
@@ -115,7 +117,7 @@ function Root() {
   const [storage, setStorage] = useState<string>('');
   useDocumentSettings();
   useEffect(() => { requestPersistence().then(setStorage); }, []);
-  useEffect(() => { initPwa((reload) => setUpdate(() => reload)); }, []);
+  useEffect(() => { initPwa((reload) => setUpdate(() => reload)); void initNativeBack(); }, []);
   const locked = settings.lockEnabled && !unlocked;
   useBackgroundJobs(ready && !!currency && settings.onboarded && !locked);
   useEffect(() => {

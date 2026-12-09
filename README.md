@@ -11,6 +11,42 @@
 
 ---
 
+## دانلود نسخه آماده (ساده‌ترین راه)
+
+فایل‌های آماده در صفحه **Releases** گیت‌هاب هستند: <https://github.com/Mhmdsphr1234/taraz/releases/latest>
+(در صفحه پروژه، ستون سمت راست ← **Releases**. بخش **Assets** را باز کنید.)
+
+| فایل | برای |
+|---|---|
+| `Taraz-1.0.0.apk` | گوشی اندروید (۷ به بالا) |
+| `Taraz-Setup-1.0.0.exe` | ویندوز ۱۰/۱۱ – نصب کامل با آیکون روی دسکتاپ و منوی Start |
+| `Taraz-Portable-1.0.0.exe` | ویندوز – بدون نصب، فقط دوبار کلیک |
+
+(عدد نسخه در اسم فایل با هر نسخه جدید عوض می‌شود.)
+
+### نصب روی اندروید
+
+1. فایل `Taraz-….apk` را با گوشی دانلود کنید (یا از کامپیوتر به گوشی بفرستید).
+2. روی فایل دانلودشده بزنید.
+3. اگر پیام «نصب از منابع ناشناس» آمد: **Settings / تنظیمات** ← اجازه به همان برنامه (Chrome یا Files) برای **نصب برنامه‌های ناشناس** (Install unknown apps) ← برگردید و **Install / نصب** بزنید.
+4. اگر Google Play Protect هشدار داد: **More details / جزئیات بیشتر** ← **Install anyway / در هر صورت نصب شود**.
+5. آیکون «تراز» روی صفحه گوشی است. برنامه کاملاً آفلاین است و اینترنت لازم ندارد.
+
+**به‌روزرسانی:** نسخه جدید APK را دانلود و روی همان قبلی نصب کنید. داده‌ها می‌مانند (همه نسخه‌ها با یک کلید امضا شده‌اند). اگر برنامه را **حذف (Uninstall)** کنید، داده‌هایش هم پاک می‌شود، پس قبلش پشتیبان بگیرید.
+
+### نصب روی ویندوز
+
+1. فایل `Taraz-Setup-….exe` را دانلود و اجرا کنید.
+2. چون فایل امضای دیجیتال تجاری ندارد، ویندوز ممکن است پیام آبی **Windows protected your PC** (SmartScreen) نشان دهد: روی **More info** بزنید و بعد **Run anyway**.
+3. مراحل نصب را با Next جلو بروید. آیکون «تراز» روی دسکتاپ و در منوی Start ساخته می‌شود.
+4. نسخه **Portable** نصب لازم ندارد: فقط اجرایش کنید (همان پیام SmartScreen ممکن است بیاید).
+
+داده‌های نسخه ویندوز در پوشه `%APPDATA%\Taraz` ذخیره می‌شوند و با بستن برنامه یا ریستارت پاک نمی‌شوند (نسخه نصبی و Portable از یک داده استفاده می‌کنند). حذف برنامه از Settings ← Apps داده‌ها را پاک **نمی‌کند**.
+
+> داده‌های گوشی، ویندوز و مرورگر از هم جدا هستند. برای انتقال از «پشتیبان‌گیری» یا «همگام‌سازی» استفاده کنید.
+
+---
+
 ## ۱. اجرای برنامه روی ویندوز (قدم‌به‌قدم)
 
 **یک بار برای همیشه:**
@@ -52,7 +88,7 @@
 
 ### اندروید (Chrome)
 
-نصب روی گوشی فقط وقتی ممکن است که برنامه روی یک آدرس **HTTPS** منتشر شده باشد (این مرحله بعدی پروژه است).
+(برای اندروید ساده‌تر است فایل APK بالا را نصب کنید.) نصب PWA روی گوشی فقط وقتی ممکن است که برنامه روی یک آدرس **HTTPS** منتشر شده باشد (این مرحله بعدی پروژه است).
 
 1. آدرس منتشرشده برنامه را در Chrome باز کنید.
 2. منوی ⋮ ← **Install app** یا **Add to Home screen**.
@@ -155,6 +191,25 @@ npm run qa:offline  # بررسی کار کردن بدون اینترنت
 ساختار پوشه‌ها: `src/lib` (منطق خالص و تست‌شده: دفتر کل، تاریخ شمسی، پول، بودجه، تکرار، گزارش، رمزنگاری)، `src/db` (پایگاه داده و همه تغییرات اتمیک)، `src/services` (همگام‌سازی، خروجی‌ها، PWA)، `src/components`، `src/pages`، `src/hooks`، `server/` (سرور همگام‌سازی)، `tests/`.
 ساختار دیتابیس و مهاجرت‌ها: [docs/DATABASE.md](docs/DATABASE.md)
 
+### ساختن نسخه جدید اندروید و ویندوز (Release)
+
+ساخت APK و EXE خودکار در GitHub Actions انجام می‌شود (فایل `.github/workflows/release.yml`):
+
+1. در `package.json` عدد `"version"` را بالا ببرید (مثلاً `1.0.1`). همین عدد در اسم فایل‌ها و نسخه اندروید استفاده می‌شود.
+2. تغییرات را commit کنید و یک تگ هم‌نام بسازید و push کنید:
+
+   ```
+   git commit -am "نسخه 1.0.1"
+   git tag v1.0.1
+   git push origin main --tags
+   ```
+
+3. حدود ۱۰ دقیقه بعد در تب **Actions** کار «Release» سبز می‌شود و در **Releases** نسخه `v1.0.1` با سه فایل `Taraz-1.0.1.apk`، `Taraz-Setup-1.0.1.exe` و `Taraz-Portable-1.0.1.exe` ساخته می‌شود. (از تب Actions ← Release ← **Run workflow** هم بدون تگ می‌شود اجرا کرد؛ آن‌وقت Release با نام `v` + نسخه package.json ساخته/به‌روز می‌شود.)
+
+**کلید امضای اندروید:** در پوشه `android-signing/` است (`taraz-release.jks.base64` + رمزش در `signing.properties`). چون این مخزن خصوصی و شخصی است، کلید داخل مخزن نگه داشته شده تا CI بتواند از آن استفاده کند. **این دو فایل را هرگز حذف یا عوض نکنید و یک نسخه پشتیبان جای دیگر هم نگه دارید**؛ بدون همین کلید، نسخه‌های بعدی روی نسخه نصب‌شده نصب نمی‌شوند. اگر مخزن را عمومی کردید، کلید را از مخزن بیرون ببرید.
+
+ساخت دستی (اختیاری): `npm run build:native` (نسخه وب مخصوص برنامه‌ها، بدون Service Worker، در `dist-native/`)، اندروید با `npm run android:apk` (نیاز به JDK 21 و Android SDK)، ویندوز با `npm run win:exe` (روی ویندوز). آیکون‌ها با `python3 scripts/native-icons.py` از آیکون‌های PWA ساخته می‌شوند.
+
 </div>
 
 ---
@@ -192,3 +247,10 @@ TARAZ_TOKEN="a-long-random-secret" npm start     # listens on :8787, SQLite at s
 Optional env: `PORT`, `TARAZ_DB`, `TARAZ_CORS`, `TARAZ_STATIC` (serve `../dist` too). Put it behind HTTPS when used over the internet.
 
 Schema and migrations: `docs/DATABASE.md`.
+
+### Native apps (Android / Windows)
+
+* `npm run build:native` builds the web app into `dist-native/` with `--mode native` (no service worker/manifest; CSP allows inline scripts for the Capacitor bridge).
+* **Android:** Capacitor 8 project in `android/` (app id `ir.taraz.app`, minSdk 24, edge-to-edge with `env(safe-area-inset-*)`, light/dark system-bar icons follow the theme, back button closes sheets → goes back → exits on the dashboard). Release signing uses the keystore committed (base64) in `android-signing/`; `android/app/build.gradle` decodes it and reads the version from the root `package.json` (versionCode = major·10000 + minor·100 + patch).
+* **Windows:** Electron shell in `electron/` (`main.cjs`), serving the files from a privileged `app://` scheme so IndexedDB persists in `%APPDATA%\Taraz`; single instance, min size 380×600, remembers window size, no menu/devtools when packaged. `npm run electron:prepare` copies `dist-native/` into `electron/web`; `electron-builder` makes the NSIS installer and the portable exe. Not code-signed (SmartScreen warning).
+* **Release:** push a tag `vX.Y.Z` (or run the "Release" workflow manually) → tests, APK, EXEs, GitHub Release with `Taraz-X.Y.Z.apk`, `Taraz-Setup-X.Y.Z.exe`, `Taraz-Portable-X.Y.Z.exe`.

@@ -5,12 +5,13 @@ import { Card, CardHeader, PageHeader } from '../components/ui';
 import { Logo } from '../components/Shell';
 import { APP_VERSION } from '../db/repo';
 import { installPrompt, onInstallChange } from '../services/pwa';
+import { isNativeApp } from '../services/native';
 
 export default function About() {
   const { t, digits, lang } = useApp();
   const [, force] = useState(0);
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+  const standalone = isNativeApp() || window.matchMedia?.('(display-mode: standalone)').matches;
   return (
     <>
       <PageHeader title={t('nav_about')} />

@@ -1,0 +1,49 @@
+{
+  "name": "taraz-desktop",
+  "productName": "تراز",
+  "version": "1.0.0",
+  "description": "Taraz – offline personal finance",
+  "author": "Taraz",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ir.taraz.app",
+    "productName": "تراز",
+    "copyright": "Taraz",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.cjs", "web/**/*", "build/icon.png", "package.json"],
+    "asar": true,
+    "win": {
+      "executableName": "Taraz",
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "artifactName": "Taraz-Setup-${version}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "تراز",
+      "uninstallDisplayName": "تراز (Taraz)",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Taraz-Portable-${version}.${ext}"
+    }
+  }
+}

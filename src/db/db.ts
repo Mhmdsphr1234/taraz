@@ -1,5 +1,6 @@
 // IndexedDB schema (Dexie). See docs/DATABASE.md for the full schema and migration policy.
 import Dexie, { type Table } from 'dexie';
+import { isNativeApp } from '../services/native';
 import type {
   Account,
   BackupPoint,
@@ -70,6 +71,8 @@ export async function requestPersistence(): Promise<'persisted' | 'not-persisted
   } catch {
     return 'unavailable';
   }
+  // Inside the Android/Windows app the database lives in the app's private storage and is never evicted.
+  if (isNativeApp()) return 'persisted';
   try {
     if (navigator.storage?.persisted && (await navigator.storage.persisted())) return 'persisted';
     if (navigator.storage?.persist && (await navigator.storage.persist())) return 'persisted';

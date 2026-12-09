@@ -28,7 +28,8 @@ export function initPwa(onNeedRefresh: (reload: () => void) => void): void {
     installPrompt.event = e as BeforeInstallPromptEvent;
     listeners.forEach((f) => f());
   });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // Native shells (Android/Windows) bundle every file locally, so no service worker there.
+  if (import.meta.env.PROD && import.meta.env.VITE_TARGET !== 'native' && 'serviceWorker' in navigator) {
     import('virtual:pwa-register').then(({ registerSW }) => {
       const update = registerSW({
         immediate: true,
