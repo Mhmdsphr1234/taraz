@@ -1,5 +1,6 @@
-# Weekly dependency updates. Minor/patch bumps are grouped into one PR per ecosystem to keep the noise low;
-# security updates are opened on their own as soon as an advisory is published.
+# Weekly dependency updates. Minor/patch bumps are grouped into one PR per ecosystem to keep the noise low.
+# Major version bumps (React, Capacitor, TypeScript, …) need code changes and are done by hand, so version updates
+# ignore them – security updates are still opened for any version as soon as an advisory is published.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,6 +9,9 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies]
     commit-message: { prefix: "deps" }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       app-minor-patch:
         update-types: [minor, patch]
@@ -17,6 +21,9 @@ updates:
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
     labels: [dependencies, server]
     commit-message: { prefix: "deps(server)" }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       server-minor-patch:
         update-types: [minor, patch]
@@ -26,6 +33,9 @@ updates:
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
     labels: [dependencies, windows]
     commit-message: { prefix: "deps(electron)" }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       electron-minor-patch:
         update-types: [minor, patch]
@@ -35,6 +45,9 @@ updates:
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Tehran }
     labels: [dependencies, worker]
     commit-message: { prefix: "deps(worker)" }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       worker-minor-patch:
         update-types: [minor, patch]
