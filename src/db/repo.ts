@@ -35,7 +35,7 @@ import type {
 import { SYNC_TABLES } from '../lib/types';
 import type { TarazDB } from './db';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export const MAX_RESTORE_POINTS = 15;
 
 export class AppError extends Error {
@@ -67,7 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   deviceId: ''
 };
 
-export const DEFAULT_SYNC: SyncSettings = { enabled: false, url: '', token: '', cursor: 0, lastSyncAt: 0, auto: true };
+export const DEFAULT_SYNC: SyncSettings = { enabled: false, url: '', code: '', cursor: 0, lastSyncAt: 0, auto: true };
 
 // ---------------- low-level helpers ----------------
 

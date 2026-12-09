@@ -74,6 +74,12 @@ function useBackgroundJobs(active: boolean) {
   useEffect(() => {
     if (!active || started.current) return;
     started.current = true;
+    const syncIfOn = async () => {
+      try {
+        const s = await getSyncSettings(db);
+        if (s.enabled && s.auto && s.code && navigator.onLine) await syncNow(db);
+      } catch (e) { if (!(e instanceof AppError)) console.error(e); }
+    };
     const tick = async (first = false) => {
       try {
         const r = await processRecurring(db);
@@ -83,11 +89,13 @@ function useBackgroundJobs(active: boolean) {
       try { await maybeAutoBackup(db); } catch (e) { console.error(e); }
       try {
         const s = await getSyncSettings(db);
-        if (s.enabled && s.auto && s.url && s.token && navigator.onLine) await syncNow(db);
+        if (s.enabled && s.auto && s.code && navigator.onLine) await syncNow(db);
       } catch (e) { if (!(e instanceof AppError)) console.error(e); }
     };
     tick(true);
-    const id = window.setInterval(() => tick(), 15 * 60_000);
+    const id = window.setInterval(() => tick(), 5 * 60_000);
+    const visible = () => { if (!document.hidden) void syncIfOn(); };
+    document.addEventListener('visibilitychange', visible);
     const online = () => tick();
     window.addEventListener('online', online);
     // push local changes a few seconds after they happen (when sync is enabled and we are online)
@@ -101,11 +109,11 @@ function useBackgroundJobs(active: boolean) {
       timer = window.setTimeout(async () => {
         try {
           const s = await getSyncSettings(db);
-          if (s.enabled && s.auto && s.url && s.token && navigator.onLine) await syncNow(db);
+          if (s.enabled && s.auto && s.code && navigator.onLine) await syncNow(db);
         } catch (e) { if (!(e instanceof AppError)) console.error(e); }
       }, 5000);
     });
-    return () => { window.clearInterval(id); window.clearTimeout(timer); sub.unsubscribe(); window.removeEventListener('online', online); };
+    return () => { window.clearInterval(id); window.clearTimeout(timer); sub.unsubscribe(); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); };
   }, [active, t, toast, digits]);
 }
 

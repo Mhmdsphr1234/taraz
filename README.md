@@ -11,16 +11,32 @@
 
 ---
 
-## دانلود نسخه آماده (ساده‌ترین راه)
+## سریع‌ترین راه: باز کردن سایت
+
+آدرس برنامه: **<https://taraz.lmnop.dpdns.org>**
+
+1. این آدرس را در **Chrome** (اندروید) یا **Edge / Chrome** (ویندوز) باز کنید.
+2. نصب به‌عنوان برنامه:
+   * **اندروید:** منوی ⋮ ← **Install app / نصب برنامه** (یا **Add to Home screen**).
+   * **ویندوز:** در نوار آدرس روی آیکون **نصب** (مانیتور با فلش) بزنید ← **Install**.
+3. از این به بعد «تراز» مثل یک برنامه معمولی باز می‌شود و **بدون اینترنت هم کامل کار می‌کند** (بعد از اولین باز شدن، همه فایل‌ها روی دستگاه ذخیره می‌شوند).
+
+> **حالت پیش‌فرض آفلاین است.** داده‌ها فقط روی همان دستگاه می‌مانند و چیزی به اینترنت فرستاده نمی‌شود، مگر خودتان «همگام‌سازی» را روشن کنید (بخش ۵).
+>
+> اگر سایت روی اینترنت شما باز نشد (بعضی اپراتورها دامنه‌های `dpdns.org` را فیلتر می‌کنند)، فایل APK یا EXE پایین را نصب کنید؛ برنامه بدون سایت هم کامل کار می‌کند. فقط همگام‌سازی به دسترسی به همین سرور نیاز دارد.
+
+---
+
+## دانلود نسخه آماده (APK و EXE)
 
 فایل‌های آماده در صفحه **Releases** گیت‌هاب هستند: <https://github.com/Mhmdsphr1234/taraz/releases/latest>
 (در صفحه پروژه، ستون سمت راست ← **Releases**. بخش **Assets** را باز کنید.)
 
 | فایل | برای |
 |---|---|
-| `Taraz-1.0.0.apk` | گوشی اندروید (۷ به بالا) |
-| `Taraz-Setup-1.0.0.exe` | ویندوز ۱۰/۱۱ – نصب کامل با آیکون روی دسکتاپ و منوی Start |
-| `Taraz-Portable-1.0.0.exe` | ویندوز – بدون نصب، فقط دوبار کلیک |
+| `Taraz-1.1.0.apk` | گوشی اندروید (۷ به بالا) |
+| `Taraz-Setup-1.1.0.exe` | ویندوز ۱۰/۱۱ – نصب کامل با آیکون روی دسکتاپ و منوی Start |
+| `Taraz-Portable-1.1.0.exe` | ویندوز – بدون نصب، فقط دوبار کلیک |
 
 (عدد نسخه در اسم فایل با هر نسخه جدید عوض می‌شود.)
 
@@ -82,15 +98,13 @@
 
 ### ویندوز (Edge یا Chrome)
 
-1. برنامه را مثل بالا باز کنید (`http://localhost:4173` یا آدرس منتشرشده).
+1. آدرس <https://taraz.lmnop.dpdns.org> (یا `http://localhost:4173` اگر خودتان اجرا کرده‌اید) را باز کنید.
 2. در نوار آدرس روی آیکون **نصب** (یک مانیتور با فلش) بزنید، یا از منو ← **Apps / برنامه‌ها** ← **Install this site as an app**.
 3. حالا «تراز» در منوی Start و Taskbar است و در پنجره جداگانه باز می‌شود.
 
 ### اندروید (Chrome)
 
-(برای اندروید ساده‌تر است فایل APK بالا را نصب کنید.) نصب PWA روی گوشی فقط وقتی ممکن است که برنامه روی یک آدرس **HTTPS** منتشر شده باشد (این مرحله بعدی پروژه است).
-
-1. آدرس منتشرشده برنامه را در Chrome باز کنید.
+1. آدرس <https://taraz.lmnop.dpdns.org> را در Chrome باز کنید.
 2. منوی ⋮ ← **Install app** یا **Add to Home screen**.
 3. آیکون تراز روی صفحه اصلی گوشی اضافه می‌شود و مثل یک برنامه واقعی تمام‌صفحه باز می‌شود.
 
@@ -124,40 +138,53 @@
 
 ---
 
-## ۵. راه‌اندازی سرور همگام‌سازی (اختیاری)
+## ۵. همگام‌سازی بین گوشی و کامپیوتر (اختیاری)
 
-برای اینکه گوشی و لپ‌تاپ داده یکسان داشته باشند، یک سرور کوچک روی کامپیوتر خودتان یا یک سرور شخصی راه بیندازید. داده‌ها فقط به همین سرور می‌روند.
+همگام‌سازی **به‌طور پیش‌فرض خاموش است**. هر کس نمی‌خواهد، همان حالت آفلاین را ادامه می‌دهد. اگر می‌خواهید گوشی و کامپیوتر (یا چند گوشی) داده یکسان داشته باشند:
 
-**نیازمندی:** Node.js نسخه **22.13 یا بالاتر**.
+**روی دستگاه اول** (همان که داده‌هایتان رویش است):
 
-در پوشه `taraz` پنجره cmd را باز کنید و:
+1. منوی **همگام‌سازی** ← **«ساخت فضای همگام‌سازی»**.
+2. یک **کد همگام‌سازی** (۲۸ حرف و عدد، مثل `7KQ2-MX9D-…`) و یک **کد QR** نشان داده می‌شود.
+
+**روی هر دستگاه دیگر:**
+
+1. منوی **همگام‌سازی** ← کد را در کادر «کد همگام‌سازی» تایپ کنید (خط تیره و حروف کوچک/بزرگ مهم نیست) ← **«اتصال با کد»** ← تأیید.
+   * یا روی گوشی اندروید **«اسکن کد QR»** را بزنید و دوربین را روی QR دستگاه اول بگیرید.
+   * یا QR را با دوربین معمولی گوشی اسکن کنید؛ سایت تراز با کد آماده باز می‌شود.
+2. اگر این دستگاه هنوز داده‌ای نداشته باشد، داده‌های دستگاه اول را می‌گیرد. اگر داشته باشد، داده‌های هر دو با هم ادغام می‌شوند.
+
+از این به بعد همگام‌سازی خودکار است: هنگام باز شدن برنامه، وقتی اینترنت وصل می‌شود، چند ثانیه بعد از هر تغییر و هر ۵ دقیقه (وقتی برنامه باز است). دکمه **«همگام‌سازی الان»** هم هست. **بدون اینترنت هم همه‌چیز کار می‌کند**؛ تغییرات در صف می‌مانند و بعداً فرستاده می‌شوند.
+
+* **امنیت:** داده‌ها روی خود دستگاه با کد شما رمزنگاری می‌شوند (AES-256-GCM). سرور فقط داده رمزشده می‌بیند و نمی‌تواند مبلغ‌ها، نام‌ها یا توضیحات را بخواند. خود کد هیچ‌وقت به سرور فرستاده نمی‌شود.
+* **کد را مثل رمز عبور نگه دارید.** هر کس کد را داشته باشد می‌تواند داده‌های همگام‌شده را ببیند و تغییر دهد. روی هر دستگاه همگام‌شده با «نمایش کد و QR» دوباره می‌بینیدش.
+* **تعارض:** اگر یک مورد روی دو دستگاه هم‌زمان (آفلاین) تغییر کند، چیزی پاک نمی‌شود؛ در همان صفحه انتخاب می‌کنید کدام نسخه بماند.
+* **قطع همگام‌سازی:** «قطع همگام‌سازی روی این دستگاه» (داده‌ها روی دستگاه می‌مانند). **«حذف داده‌ها از سرور»** همه داده‌های رمزشده این فضا را از سرور پاک می‌کند.
+* همگام‌سازی رایگان است. محدودیت‌ها برای جلوگیری از سوءاستفاده: هر مورد حداکثر حدود ۱ مگابایت (عکس‌های رسید معمولاً خیلی کمترند)، هر فضا حداکثر ۱۰۰ هزار مورد، و تعداد درخواست در دقیقه محدود است.
+
+### سرور شخصی (پیشرفته، اختیاری)
+
+سرور پیش‌فرض `https://taraz.lmnop.dpdns.org` است. اگر بخواهید سرور خودتان را داشته باشید (Node.js نسخه **22.13 یا بالاتر**)، در پوشه `taraz` پنجره cmd را باز کنید:
 
 ```
 cd server
 npm install
 npm run build
-set TARAZ_TOKEN=یک-رمز-طولانی-و-تصادفی-مثل-k7Hq9xP2mV4rT8wZ
 npm start
 ```
 
-(در PowerShell به‌جای `set` بنویسید: `$env:TARAZ_TOKEN="..."`. روی لینوکس: `TARAZ_TOKEN=... npm start`)
-
-پیام `Taraz sync server listening on http://0.0.0.0:8787` یعنی سرور روشن است. داده‌ها در `server/data/taraz-sync.db` ذخیره می‌شوند.
-
-**در برنامه:** منوی **همگام‌سازی** ← آدرس سرور (مثلاً `http://localhost:8787`) و همان توکن را وارد کنید ← «آزمایش اتصال» ← «فعال‌سازی همگام‌سازی» ← «همگام‌سازی الان».
-
-تنظیمات اختیاری سرور:
+پیام `Taraz sync server listening on http://0.0.0.0:8787` یعنی سرور روشن است (داده‌ها در `server/data/taraz-sync.db`). در برنامه: **همگام‌سازی** ← **پیشرفته: سرور همگام‌سازی** ← آدرس سرور خودتان، بعد «ساخت فضا» یا «اتصال با کد». سرور شخصی هم همان رمزنگاری سرتاسری را دارد و رمز یا توکن جداگانه لازم ندارد.
 
 | متغیر | پیش‌فرض | توضیح |
 |---|---|---|
 | `PORT` | `8787` | پورت |
 | `TARAZ_DB` | `./data/taraz-sync.db` | مسیر فایل دیتابیس |
-| `TARAZ_CORS` | `*` | آدرس مجاز برنامه، مثلاً `https://taraz.example.com` |
-| `TARAZ_STATIC` | – | مسیر پوشه `dist` تا خود برنامه هم از همین سرور سرو شود |
+| `TARAZ_CORS` | – | آدرس‌های دیگر مجاز برای مرورگر، با کاما (مثلاً `https://taraz.example.com`). برنامه‌های اندروید و ویندوز همیشه مجازند. |
+| `TARAZ_STATIC` | – | مسیر پوشه `dist` تا خود برنامه هم از همین سرور سرو شود (در این حالت سایت خودکار به همین سرور وصل می‌شود) |
 
-**نکته مهم HTTPS:** اگر برنامه از یک آدرس `https://` باز شده باشد، مرورگر اجازه اتصال به سرور `http://` را نمی‌دهد. برای استفاده از روی اینترنت، سرور را پشت HTTPS قرار دهید (مثلاً Cloudflare Tunnel یا یک reverse proxy مثل Caddy/Nginx).
+**نکته HTTPS:** اگر برنامه از یک آدرس `https://` باز شده باشد، مرورگر اجازه اتصال به سرور `http://` را نمی‌دهد؛ سرور را پشت HTTPS قرار دهید (Cloudflare Tunnel، Caddy یا Nginx).
 
-جزئیات فنی و محدودیت‌ها: [docs/SYNC.md](docs/SYNC.md)
+جزئیات فنی و محدودیت‌ها: [docs/SYNC.md](docs/SYNC.md) · انتشار روی Cloudflare: [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ---
 
@@ -235,16 +262,18 @@ npm test               # 63 Vitest tests
 * Recurring items create transactions with deterministic UUIDs per (rule, date): catch-up on start is idempotent.
 * Backups: Zod-validated JSON, AES-GCM (PBKDF2-SHA256, 250k iterations) encrypted backups, automatic restore points, confirmation before replacing data. CSV, XLSX (own minimal writer + fflate) and print-to-PDF report exports.
 * Optional PIN/password lock (PBKDF2 salted hash). It hides the UI; it does not encrypt the local database.
-* Sync: records carry UUID, version, updatedAt and tombstones; local changes are queued in a coalesced outbox. The self-hosted server (`server/`, Node 22.13+ with built-in `node:sqlite`, no native dependencies) is idempotent per op id and never overwrites a newer version from another device; conflicts are kept for the user to resolve. See `docs/SYNC.md`.
+* Sync (optional, off by default): records carry UUID, version, updatedAt and tombstones; local changes are queued in a coalesced outbox. End-to-end encrypted with keys derived from a per-space sync code (PBKDF2 → HKDF → AES-256-GCM + HMAC); the server stores only ids, versions, timestamps, tombstone flags and ciphertext. Same rules on the Cloudflare Worker (Durable Object per space) and the self-hosted Node server: idempotent per op id, never overwrites a newer version from another device, conflicts kept for the user. See `docs/SYNC.md`.
 
 ### Sync server
 
 ```bash
 cd server && npm install && npm run build
-TARAZ_TOKEN="a-long-random-secret" npm start     # listens on :8787, SQLite at server/data/
+npm start     # listens on :8787, SQLite at server/data/, protocol v2 (E2E, many sync spaces, no shared token)
 ```
 
-Optional env: `PORT`, `TARAZ_DB`, `TARAZ_CORS`, `TARAZ_STATIC` (serve `../dist` too). Put it behind HTTPS when used over the internet.
+Optional env: `PORT`, `TARAZ_DB`, `TARAZ_CORS` (extra browser origins, comma separated), `TARAZ_STATIC` (serve `../dist` too). Put it behind HTTPS when used over the internet.
+
+Public deployment: Cloudflare Worker `taraz` on <https://taraz.lmnop.dpdns.org> (PWA + `/api` on one origin, SQLite Durable Object per sync space) – see `docs/DEPLOY.md`.
 
 Schema and migrations: `docs/DATABASE.md`.
 

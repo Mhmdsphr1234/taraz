@@ -134,8 +134,10 @@ export interface Settings {
 
 export interface SyncSettings {
   enabled: boolean;
+  /** sync server; empty = the default public server (DEFAULT_SYNC_URL) */
   url: string;
-  token: string;
+  /** sync code of the joined sync space ('' = sync off). Never sent to the server. */
+  code: string;
   cursor: number;
   lastSyncAt: number;
   auto: boolean;

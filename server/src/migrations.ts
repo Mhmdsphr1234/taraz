@@ -1,6 +1,7 @@
 // Versioned SQLite migrations. Each runs once, inside a transaction, recorded in schema_migrations.
 // To change the schema: append a new entry; never edit an applied one.
 import type { DatabaseSync } from 'node:sqlite';
+import { SCHEMA } from './core.js';
 
 export const MIGRATIONS: Array<{ version: number; name: string; sql: string }> = [
   {
@@ -40,6 +41,18 @@ export const MIGRATIONS: Array<{ version: number; name: string; sql: string }> =
       CREATE INDEX ops_at ON ops(at);
       CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       INSERT INTO meta(key, value) VALUES ('seq', '0');
+    `
+  },
+  {
+    // protocol v2: end-to-end encrypted, multi-space. v1 plaintext tables are kept (renamed) and no longer used.
+    version: 2,
+    name: 'e2e-multi-space',
+    sql: `
+      ALTER TABLE records RENAME TO legacy_v1_records;
+      ALTER TABLE record_versions RENAME TO legacy_v1_record_versions;
+      ALTER TABLE ops RENAME TO legacy_v1_ops;
+      ALTER TABLE meta RENAME TO legacy_v1_meta;
+      ${SCHEMA.join(';\n')};
     `
   }
 ];

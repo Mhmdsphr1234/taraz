@@ -1,0 +1,12 @@
+// Deploy (see docs/DEPLOY.md):  npm run build && node worker/build-site.mjs
+//   cd worker && CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npx wrangler@4 deploy
+{
+  "name": "taraz",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "taraz.lmnop.dpdns.org", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "SPACE", "class_name": "SyncSpace" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SyncSpace"] }],
+  "observability": { "enabled": true }
+}
