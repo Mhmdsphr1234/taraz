@@ -34,7 +34,7 @@
     "fflate": "^0.8.4",
     "lucide-react": "^1.89.0",
     "qrcode-generator": "^1.5.2",
-    "react": "^18.3.1",
+    "react": "^19.3.1",
     "react-dom": "^18.3.1",
     "zod": "^4.6.7"
   },
@@ -42,7 +42,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
     "@types/node": "^22.20.7",
-    "@types/react": "^18.3.32",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.7.1",
