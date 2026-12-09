@@ -1,0 +1,17 @@
+{
+  "name": "taraz-sync-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted sync server for Taraz (Node + TypeScript + SQLite)",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --disable-warning=ExperimentalWarning dist/index.js",
+    "migrate": "node --disable-warning=ExperimentalWarning dist/migrate.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "5.8"
+  }
+}
