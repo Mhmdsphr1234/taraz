@@ -2,7 +2,7 @@
 //   phase "device": verify stored data is ciphertext, a wrong code can't read it, then act as a third
 //                   device (Node, fake IndexedDB): join with the code, add an expense of 1,000, sync.
 //   phase "delete": delete the space from the server and verify it is gone.
-// The code is read from /tmp/taraz-live-code.txt (written by scripts/live-sync-check.mjs).
+// The code is read from the file named by TARAZ_CODE_FILE (path printed by scripts/live-sync-check.mjs).
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { setGlobalDispatcher, ProxyAgent } from 'undici';
@@ -15,7 +15,9 @@ import { joinSpace, syncNow } from '../src/services/sync';
 const [phase = 'device', url = 'https://taraz.lmnop.dpdns.org'] = process.argv.slice(2);
 const px = process.env.HTTPS_PROXY || process.env.https_proxy;
 if (px && url.startsWith('https:')) setGlobalDispatcher(new ProxyAgent(px));
-const code = readFileSync('/tmp/taraz-live-code.txt', 'utf8').trim();
+const codePath = process.env.TARAZ_CODE_FILE;
+if (!codePath) { console.error('set TARAZ_CODE_FILE to the code file printed by live-sync-check.mjs'); process.exit(2); }
+const code = readFileSync(codePath, 'utf8').trim();
 const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const keys = await deriveKeys(code);
 const pullRaw = async (token: string) => (await fetch(`${url}/api/sync/pull?since=0&limit=1000`, { headers: { authorization: `Bearer ${token}` } })).text();

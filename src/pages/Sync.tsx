@@ -19,6 +19,7 @@ export function syncErrorText(code: string, t: T): string {
   if (code === 'bad_code') return t('sync_err_bad_code');
   if (code === 'decrypt_failed') return t('sync_err_decrypt');
   if (code === 'rate_limited') return t('sync_err_rate');
+  if (code === 'unavailable') return t('sync_err_unavailable');
   if (code === 'bad_server' || code === 'http_404') return t('sync_err_server');
   if (code === 'too_large') return t('sync_err_large');
   if (code === 'unauthorized') return t('sync_fail', { m: '401' });

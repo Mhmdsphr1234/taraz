@@ -1,8 +1,12 @@
 // Live check against the deployed site (default https://taraz.lmnop.dpdns.org):
 // PWA installability + offline start, and sync between two separate browser profiles via a sync code.
+// NOTE: one run writes thousands of rows (1,000+ demo records) – on the Cloudflare free plan the Durable Objects
+// "rows written" quota (100k/day) is shared with real users, so don't run it against production more than needed.
 // Usage: node scripts/live-sync-check.mjs [url]   (prints the code for scripts/live-cipher-check.ts)
 import { chromium } from 'playwright';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const URL_ = (process.argv[2] ?? 'https://taraz.lmnop.dpdns.org').replace(/\/+$/, '');
@@ -65,10 +69,13 @@ const balA = await balance(A.page);
 const balB = await balance(B.page);
 console.log('A balance:', balA, '\nB balance:', balB);
 ok(balA === balB && balA.length > 0, 'identical balances on both devices');
-writeFileSync('/tmp/taraz-live-code.txt', code);
+// private temp folder (mode 0700) instead of a predictable /tmp path; the path is printed for live-cipher-check.ts
+const codeFile = join(mkdtempSync(join(tmpdir(), 'taraz-live-')), 'code.txt');
+writeFileSync(codeFile, code, { mode: 0o600 });
+console.log('sync code saved to', codeFile);
 
 // ---- server-side checks + a third device (Node) adds an expense of 1,000 -> must reach A
-const out = execFileSync('npx', ['vite-node', 'scripts/live-cipher-check.ts', 'device', URL_], { encoding: 'utf8', env: { ...process.env, NODE_EXTRA_CA_CERTS: process.env.SSL_CERT_FILE ?? '' } });
+const out = execFileSync('npx', ['vite-node', 'scripts/live-cipher-check.ts', 'device', URL_], { encoding: 'utf8', env: { ...process.env, TARAZ_CODE_FILE: codeFile, NODE_EXTRA_CA_CERTS: process.env.SSL_CERT_FILE ?? '' } });
 console.log(out.trim());
 if (/FAIL/.test(out)) process.exitCode = 1;
 await A.page.goto(URL_ + '/#/sync');
@@ -98,6 +105,6 @@ ok((await A.page.locator('main').innerText()).length > 50, 'other pages work off
 await A.ctx.setOffline(false);
 
 await browser.close();
-const del = execFileSync('npx', ['vite-node', 'scripts/live-cipher-check.ts', 'delete', URL_], { encoding: 'utf8', env: { ...process.env, NODE_EXTRA_CA_CERTS: process.env.SSL_CERT_FILE ?? '' } });
+const del = execFileSync('npx', ['vite-node', 'scripts/live-cipher-check.ts', 'delete', URL_], { encoding: 'utf8', env: { ...process.env, TARAZ_CODE_FILE: codeFile, NODE_EXTRA_CA_CERTS: process.env.SSL_CERT_FILE ?? '' } });
 console.log(del.trim());
 if (/FAIL/.test(del)) process.exitCode = 1;

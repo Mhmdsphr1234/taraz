@@ -54,7 +54,13 @@ export default {
       if (req.method === 'OPTIONS' || url.pathname === '/api/info') return handleApi(req, noBackend, { devLocalhost: false });
       const space = await tokenSpace(req);
       if (!space) return json(req, 401, { error: 'unauthorized' }, [], false);
-      return env.SPACE.get(env.SPACE.idFromName(space)).fetch(req);
+      try {
+        return await env.SPACE.get(env.SPACE.idFromName(space)).fetch(req);
+      } catch (e) {
+        // e.g. Durable Objects quota exceeded or a transient storage error: answer cleanly so the app can retry later
+        console.error('sync space error', (e as Error)?.message);
+        return json(req, 503, { error: 'unavailable' }, [], false);
+      }
     }
     return serveSite(req, url);
   }
