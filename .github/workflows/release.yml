@@ -53,9 +53,20 @@ jobs:
         run: |
           npm run build:native
           npx cap sync android
+      - name: Decrypt release keystore
+        env:
+          TARAZ_KEYSTORE_PASSPHRASE: ${{ secrets.TARAZ_KEYSTORE_PASSPHRASE }}
+        run: |
+          if [ -z "$TARAZ_KEYSTORE_PASSPHRASE" ]; then echo "::error::Secret TARAZ_KEYSTORE_PASSPHRASE is missing"; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in android-signing/taraz-release.jks.enc -out android-signing/taraz-release.jks \
+            -pass env:TARAZ_KEYSTORE_PASSPHRASE
       - name: Build signed release APK
         working-directory: android
+        env:
+          TARAZ_KEYSTORE_PASSWORD: ${{ secrets.TARAZ_KEYSTORE_PASSWORD }}
         run: |
+          if [ -z "$TARAZ_KEYSTORE_PASSWORD" ]; then echo "::error::Secret TARAZ_KEYSTORE_PASSWORD is missing"; exit 1; fi
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Verify signature and rename
@@ -63,6 +74,7 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs "$APK"
+          rm -f android-signing/taraz-release.jks
           "$BT/aapt2" dump badging "$APK" | head -5
           mkdir -p out
           cp "$APK" "out/Taraz-${{ steps.v.outputs.version }}.apk"
