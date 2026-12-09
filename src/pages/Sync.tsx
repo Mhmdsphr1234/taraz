@@ -26,13 +26,18 @@ export function syncErrorText(code: string, t: T): string {
 }
 
 function QrSvg({ text }: { text: string }) {
-  const svg = useMemo(() => {
+  // rendered as an <img> (data: URL) instead of injecting markup, so no HTML from strings ever reaches the DOM
+  const src = useMemo(() => {
     const q = qrcode(0, 'M');
     q.addData(text);
     q.make();
-    return q.createSvgTag({ cellSize: 4, margin: 3, scalable: true });
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }));
   }, [text]);
-  return <div className="rounded-xl bg-white p-2 mx-auto" style={{ width: 220, maxWidth: '100%' }} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div className="rounded-xl bg-white p-2 mx-auto" style={{ width: 220, maxWidth: '100%' }}>
+      <img src={src} alt="QR" className="block w-full h-auto" style={{ imageRendering: 'pixelated' }} />
+    </div>
+  );
 }
 
 interface Detector { detect(src: CanvasImageSource): Promise<Array<{ rawValue: string }>> }

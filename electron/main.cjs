@@ -1,7 +1,7 @@
 // Taraz desktop shell (Windows): loads the bundled web app from local files via the app:// scheme.
 // Data (IndexedDB) lives in %APPDATA%\Taraz and persists between launches; the installer and the
 // portable exe share it.
-const { app, BrowserWindow, Menu, protocol, shell, net } = require('electron');
+const { app, BrowserWindow, Menu, protocol, shell, net, session } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -74,7 +74,12 @@ if (!app.requestSingleInstanceLock()) {
       webPreferences: {
         contextIsolation: true,
         nodeIntegration: false,
+        nodeIntegrationInWorker: false,
         sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
         spellcheck: false,
         devTools: DEV
       }
@@ -87,6 +92,8 @@ if (!app.requestSingleInstanceLock()) {
       if (/^https?:/i.test(url)) shell.openExternal(url);
       return { action: 'deny' };
     });
+    win.webContents.on('will-attach-webview', (e) => e.preventDefault());
+    win.webContents.on('will-redirect', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
     win.webContents.on('will-navigate', (e, url) => {
       if (!url.startsWith('app://')) {
         e.preventDefault();
@@ -111,7 +118,28 @@ if (!app.requestSingleInstanceLock()) {
     win.loadURL('app://taraz/index.html');
   }
 
+  // Only what the app uses may be granted, and only to the bundled app: camera (QR scan on the sync page),
+  // copying the sync code, and persistent storage. Everything else (mic, location, notifications, USB…) is denied.
+  const SAFE = new Set(['clipboard-sanitized-write', 'persistent-storage']);
+  const fromApp = (wc, origin) => {
+    const u = String(origin || (wc && wc.getURL && wc.getURL()) || '');
+    return u.startsWith('app://taraz');
+  };
+
+  // Any other web contents (should never exist) can't open windows or navigate either.
+  app.on('web-contents-created', (_e, contents) => {
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    contents.on('will-navigate', (ev, url) => { if (!url.startsWith('app://')) ev.preventDefault(); });
+  });
+
   app.whenReady().then(() => {
+    const ses = session.defaultSession;
+    ses.setPermissionRequestHandler((wc, permission, cb, details) => {
+      const media = permission === 'media' && (!details.mediaTypes || details.mediaTypes.every((t) => t === 'video'));
+      cb((media || SAFE.has(permission)) && fromApp(wc, details.requestingUrl));
+    });
+    ses.setPermissionCheckHandler((wc, permission, origin) => (permission === 'media' || SAFE.has(permission)) && fromApp(wc, origin));
+    ses.setDevicePermissionHandler(() => false);
     protocol.handle('app', serveLocal);
     Menu.setApplicationMenu(DEV ? Menu.getApplicationMenu() : null);
     createWindow();

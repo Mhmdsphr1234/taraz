@@ -16,6 +16,7 @@ import type { TarazDB } from '../db/db';
 import { getSettings, getSyncSettings, putRecord, queueOp, updateSettings, updateSyncSettings, AppError } from '../db/repo';
 import type { ConflictRec, OutboxOp, SyncMeta, SyncTable } from '../lib/types';
 import { SYNC_TABLES } from '../lib/types';
+import { isValidSyncRecord } from '../lib/backupSchema';
 import { uuid } from '../lib/uuid';
 import { contentHash, decryptRecord, deriveKeys, encryptRecord, generateCode, isValidCode, formatCode, type SpaceKeys } from '../lib/e2e';
 
@@ -100,7 +101,12 @@ async function decryptChange(keys: SpaceKeys, c: EncChange): Promise<RemoteChang
   } catch {
     throw new AppError('decrypt_failed');
   }
-  return { table: c.table, id: c.id, version: c.version, seq: c.seq, record: { ...rec, id: c.id, version: c.version, deleted: c.deleted ? 1 : 0, updatedAt: c.updatedAt } as RemoteChange['record'] };
+  const record = { ...rec, id: c.id, version: c.version, deleted: c.deleted ? 1 : 0, updatedAt: c.updatedAt };
+  if (!isValidSyncRecord(c.table, record)) {
+    console.warn('taraz sync: ignoring malformed record', c.table, c.id);
+    return null;
+  }
+  return { table: c.table, id: c.id, version: c.version, seq: c.seq, record: record as RemoteChange['record'] };
 }
 
 /** Apply pulled changes. Returns how many were applied. Throws 'currency_mismatch' before touching data if needed. */

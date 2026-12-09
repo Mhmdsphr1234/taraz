@@ -18,8 +18,12 @@ export function stamp(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-export function readFileText(file: File): Promise<string> {
+/** Largest file the app will read for import (backups with photos can be big, but not this big). */
+export const MAX_IMPORT_BYTES = 60 * 1024 * 1024;
+
+export function readFileText(file: File, maxBytes = MAX_IMPORT_BYTES): Promise<string> {
   return new Promise((ok, fail) => {
+    if (file.size > maxBytes) { fail(new Error('file_too_large')); return; }
     const r = new FileReader();
     r.onload = () => ok(String(r.result ?? ''));
     r.onerror = () => fail(r.error);

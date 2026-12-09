@@ -1,0 +1,61 @@
+name: 🐞 گزارش اشکال / Bug report
+description: چیزی درست کار نمی‌کند / Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ممنون که گزارش می‌دهید! **فایل پشتیبان یا عکس با اطلاعات مالی واقعی خود را ضمیمه نکنید**؛ از «داده نمونه» استفاده کنید.
+        Thanks for reporting! **Do not attach backups or screenshots with your real financial data** – use the sample data.
+        Security problem? Don't open an issue – see SECURITY.md.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: پلتفرم / Platform
+      options:
+        - Android (APK)
+        - Windows (Setup)
+        - Windows (Portable)
+        - Web / PWA (taraz.lmnop.dpdns.org)
+        - Self-hosted sync server
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: نسخه / Version
+      description: درباره برنامه ← نسخه / About → Version
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: دستگاه و سیستم‌عامل / Device & OS
+      placeholder: "Samsung A52, Android 14 / Windows 11 / Chrome 131"
+  - type: textarea
+    id: what
+    attributes:
+      label: چه اتفاقی افتاد؟ / What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل تکرار / Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: انتظار داشتید چه شود؟ / Expected behavior
+  - type: textarea
+    id: extra
+    attributes:
+      label: اطلاعات بیشتر / Additional context
+      description: Screenshots (with sample data), language/theme, sync on or off, …

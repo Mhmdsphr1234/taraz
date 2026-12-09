@@ -63,6 +63,8 @@ export function isEncryptedEnvelope(x: unknown): x is EncryptedEnvelope {
 
 /** Throws 'bad_password' when the password is wrong or the file was tampered with (GCM auth fails). */
 export async function decryptText(env: EncryptedEnvelope, password: string): Promise<string> {
+  // the iteration count comes from the file: bound it so a crafted file can't freeze the app (or weaken the KDF)
+  if (!Number.isInteger(env.iterations) || env.iterations < 10_000 || env.iterations > 5_000_000) throw new Error('bad_password');
   const key = await deriveAesKey(password, fromB64(env.salt), env.iterations);
   try {
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(env.iv) as BufferSource }, key, fromB64(env.data) as BufferSource);

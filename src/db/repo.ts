@@ -2,6 +2,7 @@
 // so multi-record changes are atomic: either everything is written or nothing is.
 // Every write of a synced record also queues (coalesces) one outbox op for sync.
 import type { Table } from 'dexie';
+import { version as pkgVersion } from '../../package.json';
 import { anchorDayOf, dueDates, nextOccurrence, occurrenceId } from '../lib/recurring';
 import { accountInUse, checkNoNegative, computeBalances, validateDelete, validateTxn, type TxnDraft } from '../lib/ledger';
 import { checkConversion, convertValue, isValidAmount, type ConversionDirection } from '../lib/money';
@@ -35,7 +36,8 @@ import type {
 import { SYNC_TABLES } from '../lib/types';
 import type { TarazDB } from './db';
 
-export const APP_VERSION = '1.1.0';
+// single source of truth: the root package.json (Vite tree-shakes the rest of the file away)
+export const APP_VERSION: string = pkgVersion;
 export const MAX_RESTORE_POINTS = 15;
 
 export class AppError extends Error {

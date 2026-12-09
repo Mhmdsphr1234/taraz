@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app itself is fully offline. Network is used only for the optional sync:
+     - the official server https://taraz.lmnop.dpdns.org (TLS, system CAs only, no user-installed CAs), or
+     - a user's self-hosted sync server, which on a home network is often plain http://192.168.x.x:8787.
+       Cleartext is therefore allowed; the sync payload is end-to-end encrypted (AES-GCM) before it leaves the
+       device, so a network observer sees only ciphertext. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">taraz.lmnop.dpdns.org</domain>
+    </domain-config>
+</network-security-config>

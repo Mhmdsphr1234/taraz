@@ -1,9 +1,10 @@
 // Node HTTP layer: adapts node:http to the shared fetch-style handler (http.ts), plus optional static hosting of the PWA.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { RateLimiter } from './core.js';
 import { handleApi } from './http.js';
+import { SELF_HOSTED_SITE_HEADERS } from './headers.js';
 import type { SyncStore } from './store.js';
 
 export interface AppOptions {
@@ -37,6 +38,7 @@ function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
 export function createApp(store: SyncStore, opts: AppOptions = {}): Server {
   const max = opts.maxBodyBytes ?? 8_000_000;
   const spaceLimiter = new RateLimiter(opts.ratePerMinute ?? 240, 60_000);
+  const ipLimiter = new RateLimiter((opts.ratePerMinute ?? 240) * 4, 60_000);
   const backend = {
     push: store.push.bind(store),
     pull: store.pull.bind(store),
@@ -54,6 +56,8 @@ export function createApp(store: SyncStore, opts: AppOptions = {}): Server {
         const headers = new Headers();
         for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
         const request = new Request(`http://${req.headers.host ?? 'localhost'}${req.url}`, { method: req.method, headers, body: body ? new Uint8Array(body) : undefined });
+        const ip = req.socket.remoteAddress ?? '';
+        if (!ipLimiter.allow(ip)) { res.writeHead(429, { 'content-type': 'application/json' }); res.end('{"error":"rate_limited"}'); return; }
         const r = await handleApi(request, backend, { maxBodyBytes: max, corsOrigins: opts.corsOrigins, spaceLimiter });
         res.writeHead(r.status, Object.fromEntries(r.headers.entries()));
         res.end(Buffer.from(await r.arrayBuffer()));
@@ -61,11 +65,15 @@ export function createApp(store: SyncStore, opts: AppOptions = {}): Server {
       }
       if (opts.staticDir && (req.method === 'GET' || req.method === 'HEAD')) {
         const root = resolve(opts.staticDir);
-        let file = normalize(join(root, decodeURIComponent(url.pathname)));
-        if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
+        let rel: string;
+        try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
+        if (rel.includes('\0')) { res.writeHead(400); res.end(); return; }
+        let file = normalize(join(root, rel));
+        // must stay inside root (a plain startsWith(root) would also accept a sibling like "<root>-old")
+        if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
         try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
         const data = await readFile(file);
-        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': file.endsWith('index.html') || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=31536000, immutable' });
+        res.writeHead(200, { ...SELF_HOSTED_SITE_HEADERS, 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': file.endsWith('index.html') || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=31536000, immutable' });
         res.end(req.method === 'HEAD' ? undefined : data);
         return;
       }
@@ -73,7 +81,8 @@ export function createApp(store: SyncStore, opts: AppOptions = {}): Server {
       res.end('{"error":"not_found"}');
     } catch (e) {
       res.writeHead(500, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'server_error', message: (e as Error).message }));
+      console.error(e);
+      res.end('{"error":"server_error"}');
     }
   });
 }

@@ -19,9 +19,28 @@ Hashed `/assets/*` are served `immutable`; `index.html`, `sw.js`, the manifest r
 npm ci && npm run build                 # web build -> dist/
 node worker/build-site.mjs              # embed dist/ into the Worker
 cd worker
+npm ci                                  # wrangler is pinned in worker/package-lock.json (updated by Dependabot)
 CLOUDFLARE_API_TOKEN=<token with Workers Scripts:Edit + Workers Routes/Custom Domains> \
-CLOUDFLARE_ACCOUNT_ID=<account id> npx wrangler@4 deploy
+CLOUDFLARE_ACCOUNT_ID=<account id> npx wrangler deploy
 ```
+
+## Security headers
+
+Every page response carries the headers from `server/src/headers.ts` (`SITE_SECURITY_HEADERS`):
+a strict `Content-Security-Policy` (`script-src 'self'`, no inline scripts or eval, `frame-ancestors 'none'`,
+`object-src 'none'`, `connect-src 'self' https:` so users can point the app at their own https sync server),
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: no-referrer`, `Permissions-Policy` (camera only for the QR scanner), COOP and CORP `same-origin`.
+API responses are `no-store` with `default-src 'none'`. CORS on the public Worker is exact-match: `app://taraz` (Windows),
+`https://localhost` / `capacitor://localhost` (Android); the web app itself is same-origin. Check after a deploy:
+
+```bash
+curl -sI https://taraz.lmnop.dpdns.org/ | grep -iE 'content-security|strict-transport|x-frame|x-content|referrer|permissions'
+curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://evil.example' https://taraz.lmnop.dpdns.org/api/sync/push | grep -i access-control-allow-origin  # must print nothing
+```
+
+The self-hosted Node server sends the same headers minus HSTS / `upgrade-insecure-requests` (`SELF_HOSTED_SITE_HEADERS`),
+because it is often reached over plain `http://` on a home network.
 
 ## Checks
 

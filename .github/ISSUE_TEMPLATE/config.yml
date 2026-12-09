@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔐 گزارش مشکل امنیتی / Report a security vulnerability
+    url: https://github.com/Mhmdsphr1234/taraz/security/advisories/new
+    about: خصوصی گزارش دهید، نه در Issue عمومی / Please report privately, not in a public issue.
+  - name: 📖 راهنمای کامل / Full guide (Persian)
+    url: https://github.com/Mhmdsphr1234/taraz/blob/main/docs/GUIDE.fa.md
+    about: نصب، پشتیبان‌گیری، همگام‌سازی و سرور شخصی / Install, backup, sync and self-hosting.
