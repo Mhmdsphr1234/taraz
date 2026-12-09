@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed · رفع اشکال
+- Sync server answers `503` with a clear message («سرور همگام‌سازی موقتاً در دسترس نیست…») instead of a Cloudflare error page when its storage quota is exhausted; data stays safe on the device.
+- Self-hosted server reads static files without a check-then-read race; route parameters can no longer target prototype keys; QA script keeps the sync code in a private temp folder (CodeQL findings).
+- Compatible with TypeScript 5.9; removed unsupported Permissions-Policy features (console warnings).
+- Windows build tooling uses patched `tar` 8 (clears the high-severity Dependabot alerts in `electron/`).
+
 ## [1.2.0] - 2026-12-09
 
 ### فارسی

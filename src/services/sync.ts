@@ -76,6 +76,7 @@ async function call<T>(f: FetchLike, url: string, token: string | null, init: Re
   if (res.status === 401) throw new AppError('unauthorized');
   if (res.status === 429) throw new AppError('rate_limited');
   if (res.status === 413) throw new AppError('too_large');
+  if (res.status >= 500) throw new AppError('unavailable');
   if (!res.ok) throw new AppError('http_' + res.status);
   try {
     return (await res.json()) as T;

@@ -63,5 +63,8 @@
     "portable": {
       "artifactName": "Taraz-Portable-${version}.${ext}"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.5"
   }
 }

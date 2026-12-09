@@ -12,8 +12,11 @@ function parse(): Route {
   const h = window.location.hash.replace(/^#\/?/, '');
   const [path, qs] = h.split('?');
   const page = (PAGES as readonly string[]).includes(path) ? (path as Page) : 'dashboard';
-  const params: Record<string, string> = {};
-  new URLSearchParams(qs ?? '').forEach((v, k) => { params[k] = v; });
+  // prototype-less object + key allowlist: a crafted link like #/x?__proto__=… can't touch Object.prototype
+  const params: Record<string, string> = Object.create(null);
+  new URLSearchParams(qs ?? '').forEach((v, k) => {
+    if (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(k) && k !== 'constructor' && k !== 'prototype') params[k] = v;
+  });
   return { page, params };
 }
 

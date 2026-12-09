@@ -1,6 +1,6 @@
 // Node HTTP layer: adapts node:http to the shared fetch-style handler (http.ts), plus optional static hosting of the PWA.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { RateLimiter } from './core.js';
 import { handleApi } from './http.js';
@@ -71,8 +71,15 @@ export function createApp(store: SyncStore, opts: AppOptions = {}): Server {
         let file = normalize(join(root, rel));
         // must stay inside root (a plain startsWith(root) would also accept a sibling like "<root>-old")
         if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
-        try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
-        const data = await readFile(file);
+        // read directly (no stat-then-read race): a folder or a missing file falls back to the app shell
+        let data: Buffer;
+        try {
+          data = await readFile(file);
+        } catch (err) {
+          const code = (err as NodeJS.ErrnoException).code;
+          file = code === 'EISDIR' ? join(file, 'index.html') : join(root, 'index.html');
+          try { data = await readFile(file); } catch { file = join(root, 'index.html'); data = await readFile(file); }
+        }
         res.writeHead(200, { ...SELF_HOSTED_SITE_HEADERS, 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': file.endsWith('index.html') || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=31536000, immutable' });
         res.end(req.method === 'HEAD' ? undefined : data);
         return;
