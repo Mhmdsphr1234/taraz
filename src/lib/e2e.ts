@@ -31,7 +31,7 @@ function b32(bytes: Uint8Array): string {
 }
 
 async function sha256(data: Uint8Array | string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? enc.encode(data) : data));
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', (typeof data === 'string' ? enc.encode(data) : data) as BufferSource));
 }
 
 function toB64(u: Uint8Array): string {
@@ -128,7 +128,7 @@ export async function decryptRecord<T = Record<string, unknown>>(keys: SpaceKeys
   if (!data.startsWith('1.')) throw new Error('decrypt_failed');
   const raw = fromB64(data.slice(2));
   try {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12), additionalData: aad(table, id) }, keys.encKey, raw.subarray(12));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) as BufferSource, additionalData: aad(table, id) as BufferSource }, keys.encKey, raw.subarray(12) as BufferSource);
     return JSON.parse(dec.decode(pt)) as T;
   } catch {
     throw new Error('decrypt_failed');
