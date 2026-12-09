@@ -19,7 +19,7 @@ export function AmountInput({ value, onChange, id, autoFocus, big = true, placeh
         style={nf.lang === 'fa' ? { paddingLeft: 64, textAlign: 'right' } : { paddingRight: 64, textAlign: 'left' }}
         value={value}
         autoFocus={autoFocus}
-        placeholder={placeholder ?? (nf.lang === 'fa' ? '۰' : '0')}
+        placeholder={placeholder ?? ''}
         onChange={(e) => onChange(formatAmountInput(e.target.value, nf))}
       />
       <span className="muted absolute top-1/2 -translate-y-1/2 text-[13px] pointer-events-none" style={nf.lang === 'fa' ? { left: 14 } : { right: 14 }}>

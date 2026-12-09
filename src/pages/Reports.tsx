@@ -34,7 +34,7 @@ export default function Reports() {
   const filter = useMemo(() => ({ from, to, accountIds: acc ? new Set([acc]) : undefined, categoryIds: cat ? new Set([cat]) : undefined }), [from, to, acc, cat]);
   const s = useMemo(() => summarize(data.txns, filter, cal), [data.txns, filter, cal]);
   const annual = useMemo(() => summarize(data.txns, { ...filter, from: undefined, to: undefined }, cal), [data.txns, filter, cal]);
-  const hist = useMemo(() => balanceHistory(data.accounts, data.txns, acc ? new Set([acc]) : null, from < to ? addMonthsStart(to, -11, cal) : from, to, cal, 12), [data.accounts, data.txns, acc, from, to, cal]);
+  const hist = useMemo(() => balanceHistory(data.accounts, data.txns, acc ? new Set([acc]) : null, addMonthsStart(to, -11, cal), to, cal, 12), [data.accounts, data.txns, acc, from, to, cal]);
   const filtered = useMemo(() => data.txns.filter((x) => matchesFilter(x, filter)), [data.txns, filter]);
 
   const catItems = (m: Map<string, number>) =>
@@ -92,8 +92,8 @@ export default function Reports() {
         <div>{t('report_range')}: {date(from)} – {date(to)} · {t('generated')}: {date(today)} · {stamp()}</div>
       </div>
       <Card className="mb-4 no-print">
-        <div className="mb-3 overflow-x-auto">
-          <Segmented<Preset> small value={preset} onChange={setPreset} options={[
+        <div className="mb-3">
+          <Segmented<Preset> small scroll value={preset} onChange={setPreset} options={[
             { value: 'this_month', label: t('this_month') }, { value: 'last_month', label: t('last_month') }, { value: 'this_year', label: t('this_year') }, { value: 'last_year', label: t('last_year') }, { value: 'custom', label: t('custom') }
           ]} />
         </div>

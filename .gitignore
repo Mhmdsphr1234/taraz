@@ -6,6 +6,6 @@ server/dist
 server/data
 *.db
 *.db-*
-screenshots/tmp
+screenshots/
 .DS_Store
 *.tsbuildinfo
