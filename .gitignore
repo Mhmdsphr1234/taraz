@@ -11,3 +11,4 @@ screenshots/
 *.tsbuildinfo
 dist-native
 android-signing/*.jks
+worker/src/site.gen.ts

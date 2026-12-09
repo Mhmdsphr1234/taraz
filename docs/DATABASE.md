@@ -27,7 +27,7 @@ Indexed fields (Dexie `stores`): see `src/db/db.ts`.
 
 | table | purpose |
 |---|---|
-| `meta` | key/value: `settings` (language, theme, PIN hash+salt, defaults…) and `sync` (server URL, token, cursor) |
+| `meta` | key/value: `settings` (language, theme, PIN hash+salt, defaults…) and `sync` (enabled, server URL – empty = default –, sync code, cursor, last sync) |
 | `outbox` | sync operation queue, **one coalesced op per record** (`key = table:id`, `opId`, `baseVersion`, full record snapshot) |
 | `conflicts` | records changed on two devices; both versions kept until the user chooses |
 | `syncLog` | last 100 sync attempts |
@@ -58,10 +58,12 @@ Old prototype exports (`finance.html`) are converted automatically on import.
 
 File: `TARAZ_DB` (default `server/data/taraz-sync.db`). Migrations in `server/src/migrations.ts`, recorded in `schema_migrations`, applied automatically at start (or `npm run migrate`).
 
+Protocol v2 (end-to-end encrypted, many sync spaces; same schema in each Cloudflare Durable Object, see `server/src/core.ts`). Migration 2 renamed the v1 plaintext tables to `legacy_v1_*`.
+
 | table | columns | purpose |
 |---|---|---|
-| `records` | `tbl, id, version, deleted, updated_at, data (JSON), seq, device_id` | latest version of every record; `seq` = global change counter used by pull |
-| `record_versions` | `tbl, id, version, device_id, op_id, at` | which device wrote which version (conflict rule) |
-| `ops` | `op_id, device_id, tbl, id, status, version, at` | idempotency: an op id is applied at most once |
-| `meta` | `key, value` | `seq` counter |
+| `e2e_spaces` | `space, seq, records, chars, created_at, last_at` | one row per sync space (space = SHA-256 of the device token); per-space change counter and size for limits |
+| `e2e_records` | `space, tbl, id, version, deleted, updated_at, hash, data (ciphertext), seq, device_id` | latest version of every record; `seq` drives pull; `hash` = keyed content hash |
+| `e2e_versions` | `space, tbl, id, version, device_id, at` | which device wrote which version (conflict rule) |
+| `e2e_ops` | `space, op_id, device_id, tbl, id, status, version, at` | idempotency: an op id is applied at most once per space (pruned after 90 days) |
 | `schema_migrations` | `version, name, applied_at` | migration history |
