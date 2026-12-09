@@ -9,3 +9,5 @@ server/data
 screenshots/
 .DS_Store
 *.tsbuildinfo
+dist-native
+android-signing/*.jks

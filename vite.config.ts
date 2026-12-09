@@ -5,21 +5,29 @@ import type { Plugin } from 'vite';
 
 // Strict Content-Security-Policy for production builds (dev needs inline scripts for hot reload).
 // connect-src allows http/https only so the app can reach the user's own sync server.
-const CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' http: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
-function csp(): Plugin {
+// Native builds (`vite build --mode native`, used for the Android/Windows apps): Capacitor injects its
+// bridge as an inline script, so inline scripts are allowed there; no service worker is generated.
+function cspFor(native: boolean): string {
+  return "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" + (native ? " 'unsafe-inline'" : '') + "; connect-src 'self' http: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+}
+function csp(native: boolean): Plugin {
   return {
     name: 'taraz-csp',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`)
+    transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${cspFor(native)}" />`)
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const NATIVE = mode === 'native';
+  return {
   base: './',
   plugins: [
     react(),
-    csp(),
+    csp(NATIVE),
     VitePWA({
+      // no service worker / manifest in the Android and Windows apps (files are bundled locally)
+      disable: NATIVE,
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -50,5 +58,6 @@ export default defineConfig({
       }
     })
   ],
-  build: { target: 'es2020', chunkSizeWarningLimit: 700 },
+  build: { target: 'es2020', chunkSizeWarningLimit: 700, outDir: NATIVE ? 'dist-native' : 'dist' },
+  };
 });

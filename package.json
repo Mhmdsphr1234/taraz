@@ -14,9 +14,16 @@
     "qa:offline": "node scripts/offline-check.mjs",
     "server:install": "cd server && npm install && npm run build",
     "server:start": "cd server && npm start",
-    "qa:sync": "node scripts/sync-browser-check.mjs"
+    "qa:sync": "node scripts/sync-browser-check.mjs",
+    "build:native": "tsc -b && vite build --mode native",
+    "cap:sync": "npm run build:native && npx cap sync android",
+    "android:apk": "npm run cap:sync && cd android && ./gradlew assembleRelease",
+    "electron:prepare": "node scripts/electron-prepare.mjs",
+    "win:exe": "npm run build:native && npm run electron:prepare && cd electron && npm run dist:win"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/vazirmatn": "^5.3.1",
     "dexie": "^4.4.7",
@@ -28,6 +35,8 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^22.20.7",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",

@@ -1,0 +1,140 @@
+# Builds the Android APK and the Windows installers, then publishes them in a GitHub Release.
+# Trigger: push a tag like v1.0.1  (or run it by hand from the Actions tab → "Release" → Run workflow).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  test:
+    name: Tests (Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  android:
+    name: Android APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - name: Build web (native mode) and sync Capacitor
+        run: |
+          npm run build:native
+          npx cap sync android
+      - name: Build signed release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Verify signature and rename
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | head -5
+          mkdir -p out
+          cp "$APK" "out/Taraz-${{ steps.v.outputs.version }}.apk"
+          ls -la out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows EXE
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            electron/package-lock.json
+      - run: npm ci
+      - run: npm run build:native
+      - run: npm run electron:prepare
+      - name: Build installer + portable exe
+        working-directory: electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npx electron-builder --win --x64 --publish never
+      - name: List outputs
+        shell: bash
+        run: ls -la electron/release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            electron/release/Taraz-Setup-*.exe
+            electron/release/Taraz-Portable-*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist-release
+          merge-multiple: true
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="v${VERSION}"; fi
+          ls -la dist-release
+          NOTES="تراز نسخه ${VERSION}
+
+          - اندروید: Taraz-${VERSION}.apk
+          - ویندوز (نصبی): Taraz-Setup-${VERSION}.exe
+          - ویندوز (بدون نصب): Taraz-Portable-${VERSION}.exe
+
+          راهنمای نصب در README پروژه است."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists, updating assets"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "تراز ${TAG}" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" dist-release/* --clobber
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "\(.name)  \(.size)")'
