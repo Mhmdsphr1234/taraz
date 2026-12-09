@@ -29,8 +29,7 @@ function Delta({ v, invert }: { v: number | null; invert?: boolean }) {
   const good = invert ? v <= 0 : v >= 0;
   return (
     <span className={`delta ${good ? 'up' : 'down'}`} title={t('vs_prev')}>
-      <span aria-hidden="true">{v >= 0 ? '▲' : '▼'}</span>
-      <bdi dir="ltr">{v > 0 ? '+' : ''}{digits(v)}%</bdi>
+      <bdi dir="ltr">{v >= 0 ? '▲' : '▼'} {v > 0 ? '+' : ''}{digits(v)}%</bdi>
     </span>
   );
 }
@@ -139,7 +138,7 @@ export default function Dashboard() {
         <button type="button" className="stat g-in" onClick={() => navigate('reports')}>
           <div className="min-w-0">
             <span className="lbl">{t('stat_income')}</span>
-            <span className="amt"><bdi dir="ltr">{num(m.tot.income)}</bdi><small>{unit}</small></span>
+            <span className={`amt ${num(m.tot.income).length > 11 ? 'long' : ''}`}><bdi dir="ltr">{num(m.tot.income)}</bdi><small>{unit}</small></span>
             <Delta v={m.mom.income} />
           </div>
           <span className="ico" aria-hidden="true">👛</span>
@@ -147,7 +146,7 @@ export default function Dashboard() {
         <button type="button" className="stat g-ex" onClick={() => navigate('reports')}>
           <div className="min-w-0">
             <span className="lbl">{t('stat_expense')}</span>
-            <span className="amt"><bdi dir="ltr">{num(m.tot.expense)}</bdi><small>{unit}</small></span>
+            <span className={`amt ${num(m.tot.expense).length > 11 ? 'long' : ''}`}><bdi dir="ltr">{num(m.tot.expense)}</bdi><small>{unit}</small></span>
             <Delta v={m.mom.expense} invert />
           </div>
           <span className="ico" aria-hidden="true">💳</span>
@@ -155,7 +154,7 @@ export default function Dashboard() {
         <button type="button" className="stat g-bal" onClick={() => navigate('accounts')}>
           <div className="min-w-0">
             <span className="lbl">{t('stat_balance')}</span>
-            <span className="amt"><bdi dir="ltr">{total < 0 ? '-' : ''}{num(Math.abs(total))}</bdi><small>{unit}</small></span>
+            <span className={`amt ${num(total).length > 11 ? 'long' : ''}`}><bdi dir="ltr">{total < 0 ? '-' : ''}{num(Math.abs(total))}</bdi><small>{unit}</small></span>
             <span className="delta" style={{ opacity: 0.85 }}>{digits(active.length)} {t('nav_accounts')}</span>
           </div>
           <span className="ico" aria-hidden="true">🐷</span>
@@ -173,7 +172,7 @@ export default function Dashboard() {
           <div className="stat g-net">
             <div className="min-w-0 flex-1">
               <span className="lbl">{t('stat_net')}</span>
-              <span className="amt"><bdi dir="ltr">{m.tot.net < 0 ? '-' : ''}{num(Math.abs(m.tot.net))}</bdi><small>{unit}</small></span>
+              <span className={`amt ${num(m.tot.net).length > 11 ? 'long' : ''}`}><bdi dir="ltr">{m.tot.net < 0 ? '-' : ''}{num(Math.abs(m.tot.net))}</bdi><small>{unit}</small></span>
               <div className="pb white"><i style={{ width: `${rate}%` }} /></div>
               <span className="text-[12px] opacity-90">{t('savings_rate')}: {digits(rate)}%</span>
             </div>
@@ -275,7 +274,7 @@ export default function Dashboard() {
           {due.map((r) => (
             <div key={r.id} className="flex items-center gap-2 py-2 border-b border-[var(--line)] flex-wrap">
               <span className="badge bad">{t('due_now')}</span>
-              <span className="flex-1 min-w-0 truncate text-[14px]">{r.description || catName(catById.get(r.categoryId))} · {app.date(r.nextDate)}</span>
+              <span className="min-w-0 truncate text-[14px]" style={{ flex: '1 1 150px' }}>{r.description || catName(catById.get(r.categoryId))} · {app.date(r.nextDate)}</span>
               <Money value={r.amount} className="text-[13.5px] font-bold" />
               {r.lastError === 'insufficient' && <span className="badge bad">{t('insufficient_rec')}</span>}
               <span className="flex gap-1">

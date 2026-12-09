@@ -90,6 +90,9 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <aside className="sidebar chrome" aria-label="navigation">
         <Logo />
+        <button type="button" className="btn btn-primary side-add" onClick={() => openTxnForm({})}>
+          <Plus size={19} /> {t('new_txn')}
+        </button>
         <nav className="nav-scroll">
           {NAV.map((n) => (
             <button type="button" key={n.page} className={`nav-item ${route.page === n.page ? 'on' : ''}`} onClick={() => go(n.page)} aria-current={route.page === n.page ? 'page' : undefined}>

@@ -35,7 +35,7 @@ body {
 :root[lang='fa'] body { font-family: Vazirmatn, Inter, system-ui, sans-serif; }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 svg { max-width: 100%; }
 .chrome { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 input, textarea, select, .selectable { -webkit-user-select: text; user-select: text; }
@@ -145,7 +145,6 @@ input, textarea, select, .selectable { -webkit-user-select: text; user-select: t
 .switch i { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .switch.on { background: linear-gradient(135deg, var(--ac), var(--ac2)); }
 .switch.on i { transform: translateX(20px); }
-[dir='rtl'] .switch.on i { transform: translateX(-20px); }
 
 .bar { height: 8px; border-radius: 99px; background: var(--field); overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--ac), var(--ac2)); }
@@ -303,3 +302,25 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .desk-only { display: none; }
 @media (min-width: 800px) { .desk-only { display: flex; } .mob-only { display: none !important; } }
+
+/* ---------- mobile refinements (found in 360px visual QA) ---------- */
+.stat { overflow-wrap: normal; word-break: normal; }
+.stat .amt bdi, .stat .amt small, .row .amt bdi, .row .amt small { white-space: nowrap; }
+.side-add { margin: 0 4px 14px; width: calc(100% - 8px); min-height: 46px; }
+@media (min-width: 800px) { .fab { display: none; } }
+@media (max-width: 799px) {
+  .stat { padding: 12px 12px 12px; min-height: 104px; }
+  .stat > div { width: 100%; }
+  .stat .ico { position: absolute; top: 10px; inset-inline-end: 10px; font-size: 22px; }
+  .stat .lbl { padding-inline-end: 28px; font-size: 12.5px; line-height: 1.45; }
+  .stat .amt { font-size: 15.5px; margin-top: 4px; }
+  .stat .amt.long { font-size: 13px; }
+  .stat .amt small { display: block; margin: 0; }
+  .row { gap: 10px; padding-inline: 2px; }
+  .row .ic { width: 38px; height: 38px; }
+  .row .amt { font-size: 13.5px; }
+  .row .amt small { display: block; margin: 0; font-size: 11px; }
+}
+.seg.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.seg.scroll::-webkit-scrollbar { display: none; }
+.seg.scroll button { flex: 0 0 auto; }

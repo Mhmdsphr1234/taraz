@@ -1,0 +1,155 @@
+// UI smoke test on the built app: first-run setup, create account, add expense/income/transfer through the
+// bottom sheet, blocked overdraft, edit, delete with confirm, Jalali impossible date rejection, every page's
+// primary "add" dialog, language switch. Usage: npm run build && node scripts/e2e-smoke.mjs
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const DIST = new URL('../dist/', import.meta.url).pathname;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const server = createServer(async (req, res) => {
+  const p = normalize(join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  try { const f = p.endsWith('/') ? join(p, 'index.html') : p; res.writeHead(200, { 'content-type': MIME[extname(f)] ?? 'application/octet-stream' }); res.end(await readFile(f)); } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(4321, '127.0.0.1', r));
+const B = 'http://127.0.0.1:4321/';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+const results = [];
+const ok = (name, cond) => { results.push([cond ? 'PASS' : 'FAIL', name]); };
+const sheet = page.locator('.sheet');
+const btn = (txt) => page.locator('button', { hasText: txt });
+
+await page.goto(B);
+await page.waitForSelector('#demo-btn');
+await page.locator('.seg button', { hasText: 'تومان' }).click();
+await page.locator('.center-screen input').nth(0).fill('سپهر');
+await page.locator('.center-screen input').nth(1).fill('کارت ملت');
+await btn('شروع').click();
+await page.waitForSelector('.stats');
+ok('setup creates dashboard', true);
+
+// set opening balance of the first account
+await page.goto(B + '#/accounts');
+await btn('ویرایش').first().click();
+await sheet.locator('input').nth(1).fill('۱۰۰۰۰۰۰');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+ok('opening balance shows 1,000,000', (await page.locator('.card').first().innerText()).includes('۱٬۰۰۰٬۰۰۰'));
+
+// second account for transfers
+await btn('حساب جدید').click();
+await sheet.locator('input').first().fill('نقدی');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+
+// expense via FAB with Persian digits
+await page.click('.fab');
+await sheet.locator('.input-amount').fill('۲۵۰۰۰۰');
+await sheet.locator('.chip', { hasText: 'خوراک' }).click();
+await sheet.locator('input.input').nth(1).fill('ناهار');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(400);
+ok('expense saved, sheet closed', (await sheet.count()) === 0);
+
+// overdraft is blocked
+await page.click('.fab');
+await sheet.locator('.input-amount').fill('900000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+ok('overdraft blocked with message', (await sheet.locator('.err').innerText()).includes('کافی نیست'));
+
+// impossible Jalali date (30 Esfand 1405 – 1405 is not leap) is rejected
+const sels = sheet.locator('.date3 select');
+await sels.nth(0).selectOption('30');
+await sels.nth(1).selectOption('12');
+await sels.nth(2).selectOption('1405');
+await sheet.locator('.input-amount').fill('1000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(200);
+ok('30 Esfand 1405 rejected', (await sheet.locator('.err').innerText()).includes('تاریخ'));
+await sheet.locator('button', { hasText: 'انصراف' }).click();
+
+// transfer
+await page.click('.fab');
+await sheet.locator('.seg button', { hasText: 'انتقال' }).click();
+await sheet.locator('.input-amount').fill('100000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(400);
+await page.goto(B + '#/accounts');
+await page.waitForTimeout(300);
+const accText = await page.locator('.grid-auto').innerText();
+ok('balances after expense+transfer: 650,000 and 100,000', accText.includes('۶۵۰٬۰۰۰') && accText.includes('۱۰۰٬۰۰۰'));
+ok('used account delete button disabled', await page.locator('.grid-auto .card').first().locator('button', { hasText: 'حذف' }).isDisabled());
+
+// dashboard total balance unaffected by transfer
+await page.goto(B + '#/dashboard');
+await page.waitForTimeout(300);
+ok('total balance 750,000', (await page.locator('.stat.g-bal').innerText()).includes('۷۵۰٬۰۰۰'));
+ok('expense this month 250,000 (transfer excluded)', (await page.locator('.stat.g-ex').innerText()).includes('۲۵۰٬۰۰۰'));
+
+// edit the expense from the list (details -> edit), then delete with confirm
+await page.goto(B + '#/transactions');
+await page.locator('button.row', { hasText: 'ناهار' }).click();
+await sheet.locator('button', { hasText: 'ویرایش' }).click();
+await sheet.locator('.input-amount').fill('300000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(400);
+ok('edit updates list', (await page.locator('button.row', { hasText: 'ناهار' }).innerText()).includes('۳۰۰٬۰۰۰'));
+await page.locator('button.row', { hasText: 'ناهار' }).click();
+await sheet.locator('button', { hasText: 'حذف' }).click();
+await page.locator('.sheet button', { hasText: 'حذف' }).last().click();
+await page.waitForTimeout(400);
+ok('delete removes it', (await page.locator('button.row', { hasText: 'ناهار' }).count()) === 0);
+
+// every page's add dialog opens and closes
+for (const [route, label] of [['budgets', 'بودجه جدید'], ['goals', 'هدف جدید'], ['recurring', 'تراکنش تکراری جدید'], ['categories', 'دسته جدید']]) {
+  await page.goto(B + '#/' + route);
+  await btn(label).first().click();
+  const opened = await sheet.count();
+  await page.keyboard.press('Escape');
+  ok(`${route}: add dialog opens`, opened === 1);
+}
+// create a budget and a goal through the UI
+await page.goto(B + '#/budgets');
+await btn('بودجه جدید').click();
+await sheet.locator('.chip', { hasText: 'خوراک' }).click();
+await sheet.locator('.input-amount').fill('500000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+ok('budget created', (await page.locator('.grid-auto .card').count()) === 1);
+await page.goto(B + '#/goals');
+await btn('هدف جدید').click();
+await sheet.locator('input.input').first().fill('لپ‌تاپ');
+await sheet.locator('.input-amount').fill('5000000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+await btn('افزودن پول').click();
+await sheet.locator('.input-amount').fill('1000000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(300);
+ok('goal shows 20%', (await page.locator('.grid-auto').innerText()).includes('۲۰%'));
+
+// switch to English
+await page.goto(B + '#/settings');
+await page.locator('.seg button', { hasText: 'English' }).click();
+await page.waitForTimeout(300);
+ok('english mode LTR', (await page.evaluate(() => document.documentElement.dir)) === 'ltr');
+
+// backup page downloads a JSON file
+await page.goto(B + '#/backup');
+const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download full backup').click()]);
+ok('backup download ' + dl.suggestedFilename(), dl.suggestedFilename().endsWith('.json'));
+await page.goto(B + '#/reports');
+const [x] = await Promise.all([page.waitForEvent('download'), btn('Export Excel').click()]);
+ok('excel download ' + x.suggestedFilename(), x.suggestedFilename().endsWith('.xlsx'));
+
+ok('no page errors', errors.length === 0);
+for (const r of results) console.log(r.join('  '));
+if (errors.length) console.log(errors);
+await browser.close();
+server.close();
+process.exit(results.some((r) => r[0] === 'FAIL') ? 1 : 0);

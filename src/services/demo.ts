@@ -53,16 +53,16 @@ function goalImage(): string {
     grd.addColorStop(1, '#0b1028');
     g.fillStyle = grd;
     g.fillRect(0, 0, 320, 240);
-    // stylised console + controller
-    g.fillStyle = '#f4f6ff';
-    g.beginPath();
-    g.moveTo(120, 20); g.quadraticCurveTo(150, 120, 120, 225); g.lineTo(165, 225); g.quadraticCurveTo(185, 120, 165, 20); g.closePath(); g.fill();
-    g.fillStyle = '#0c0f1f';
-    g.fillRect(140, 26, 8, 196);
-    g.fillStyle = '#e8ecff';
-    g.beginPath(); g.ellipse(225, 195, 52, 28, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#20264a';
-    g.beginPath(); g.arc(205, 192, 7, 0, Math.PI * 2); g.arc(245, 192, 7, 0, Math.PI * 2); g.fill();
+    // soft light behind a large game-controller glyph
+    const glow = g.createRadialGradient(170, 120, 10, 170, 120, 150);
+    glow.addColorStop(0, 'rgba(120,110,255,0.55)');
+    glow.addColorStop(1, 'rgba(120,110,255,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, 320, 240);
+    g.font = '128px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🎮', 165, 128);
     return c.toDataURL('image/png');
   } catch {
     return '';

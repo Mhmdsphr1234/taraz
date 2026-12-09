@@ -5,7 +5,8 @@ import { TxnForm } from './components/TxnForm';
 import Dashboard from './pages/Dashboard';
 import Setup from './pages/Setup';
 import Lock from './pages/Lock';
-import { db } from './db/db';
+import { liveQuery } from 'dexie';
+import { db, requestPersistence } from './db/db';
 import { maybeAutoBackup, processRecurring, getSyncSettings, AppError } from './db/repo';
 import { syncNow } from './services/sync';
 import { initPwa } from './services/pwa';
@@ -87,7 +88,22 @@ function useBackgroundJobs(active: boolean) {
     const id = window.setInterval(() => tick(), 15 * 60_000);
     const online = () => tick();
     window.addEventListener('online', online);
-    return () => { window.clearInterval(id); window.removeEventListener('online', online); };
+    // push local changes a few seconds after they happen (when sync is enabled and we are online)
+    let timer = 0;
+    let last = -1;
+    const sub = liveQuery(() => db.outbox.count()).subscribe((n) => {
+      if (n === last) return;
+      last = n;
+      if (n === 0) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        try {
+          const s = await getSyncSettings(db);
+          if (s.enabled && s.auto && s.url && s.token && navigator.onLine) await syncNow(db);
+        } catch (e) { if (!(e instanceof AppError)) console.error(e); }
+      }, 5000);
+    });
+    return () => { window.clearInterval(id); window.clearTimeout(timer); sub.unsubscribe(); window.removeEventListener('online', online); };
   }, [active, t, toast, digits]);
 }
 
@@ -96,7 +112,9 @@ function Root() {
   const { ready, currency, settings, txnForm, t } = app;
   const [unlocked, setUnlocked] = useState(false);
   const [update, setUpdate] = useState<null | (() => void)>(null);
+  const [storage, setStorage] = useState<string>('');
   useDocumentSettings();
+  useEffect(() => { requestPersistence().then(setStorage); }, []);
   useEffect(() => { initPwa((reload) => setUpdate(() => reload)); }, []);
   const locked = settings.lockEnabled && !unlocked;
   useBackgroundJobs(ready && !!currency && settings.onboarded && !locked);
@@ -111,6 +129,17 @@ function Root() {
     return () => document.removeEventListener('visibilitychange', on);
   }, [settings.lockEnabled, settings.lockOnHide]);
 
+  if (storage === 'unavailable') {
+    return (
+      <div className="center-screen">
+        <div className="card" style={{ maxWidth: 460 }}>
+          <h1 className="text-[20px] font-extrabold">{t('app')}</h1>
+          <p className="exp leading-7">{t('storage_unavailable')}</p>
+          <p className="muted leading-7">{settings.lang === 'fa' ? 'حالت ناشناس (Private) یا تنظیمات مرورگر جلوی ذخیره‌سازی را گرفته است. مرورگر را در حالت عادی باز کنید.' : 'Private browsing or browser settings are blocking storage. Open the app in a normal window.'}</p>
+        </div>
+      </div>
+    );
+  }
   if (!ready) return null;
   if (locked) return <><Lock onUnlock={() => setUnlocked(true)} /><Hosts /></>;
   if (!currency || !settings.onboarded) return <><Setup /><Hosts /></>;

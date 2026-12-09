@@ -1,0 +1,194 @@
+<div dir="rtl">
+
+# تراز – مدیریت هوشمند مالی شما
+
+تراز یک برنامه شخصی برای مدیریت پول است: حساب‌ها و کارت‌ها، درآمد، هزینه، انتقال، بودجه، تراکنش‌های تکراری، اهداف پس‌انداز، تقویم مالی، گزارش‌ها، پشتیبان‌گیری و همگام‌سازی.
+همه‌چیز **آفلاین** و روی دستگاه خودتان ذخیره می‌شود. بدون تبلیغ، بدون ردیابی، بدون نیاز به حساب کاربری. هیچ فایلی از اینترنت (فونت، CDN و …) بارگذاری نمی‌شود.
+
+> تراز بانک نیست: هرگز شماره کارت، CVV2 یا رمز بانکی نمی‌خواهد. «حساب» فقط یک نام دلخواه است.
+
+![داشبورد دسکتاپ](docs/screenshots/desktop-fa-dark-dashboard.png)
+
+---
+
+## ۱. اجرای برنامه روی ویندوز (قدم‌به‌قدم)
+
+**یک بار برای همیشه:**
+
+1. Node.js را نصب کنید: به سایت <https://nodejs.org> بروید و نسخه **LTS** (۲۲ یا بالاتر) را دانلود و مثل یک برنامه معمولی نصب کنید (Next، Next، Finish).
+2. کد برنامه را بگیرید: در صفحه گیت‌هاب پروژه روی دکمه سبز **Code** و بعد **Download ZIP** بزنید و فایل را در یک پوشه (مثلاً `D:\taraz`) از حالت فشرده خارج کنید.
+
+**اجرا:**
+
+3. پوشه `taraz` را باز کنید، در نوار آدرس بالای پنجره بنویسید `cmd` و Enter بزنید. یک پنجره سیاه باز می‌شود.
+4. این دستور را کپی و در آن پنجره پیست کنید (فقط بار اول لازم است):
+
+   ```
+   npm install
+   ```
+
+5. برای ساختن نسخه نهایی و اجرای آن:
+
+   ```
+   npm run build
+   npm run preview
+   ```
+
+6. مرورگر Edge یا Chrome را باز کنید و بروید به: <http://localhost:4173>
+
+> برای ویرایش و دیدن تغییرات به‌صورت زنده (حالت توسعه) به‌جای مرحله ۵ بزنید `npm run dev` و آدرس <http://localhost:5173> را باز کنید.
+
+بار اول زبان، واحد پول (تومان یا ریال) و نامتان را انتخاب کنید. با دکمه **«بارگذاری داده نمونه»** حدود ۱۱۰۰ تراکنش نمونه ساخته می‌شود تا ظاهر برنامه را ببینید (بعداً از تنظیمات ← «پاک کردن همه داده‌ها» حذفشان کنید).
+
+---
+
+## ۲. نصب به‌عنوان برنامه (PWA)
+
+### ویندوز (Edge یا Chrome)
+
+1. برنامه را مثل بالا باز کنید (`http://localhost:4173` یا آدرس منتشرشده).
+2. در نوار آدرس روی آیکون **نصب** (یک مانیتور با فلش) بزنید، یا از منو ← **Apps / برنامه‌ها** ← **Install this site as an app**.
+3. حالا «تراز» در منوی Start و Taskbar است و در پنجره جداگانه باز می‌شود.
+
+### اندروید (Chrome)
+
+نصب روی گوشی فقط وقتی ممکن است که برنامه روی یک آدرس **HTTPS** منتشر شده باشد (این مرحله بعدی پروژه است).
+
+1. آدرس منتشرشده برنامه را در Chrome باز کنید.
+2. منوی ⋮ ← **Install app** یا **Add to Home screen**.
+3. آیکون تراز روی صفحه اصلی گوشی اضافه می‌شود و مثل یک برنامه واقعی تمام‌صفحه باز می‌شود.
+
+داخل برنامه، صفحه **درباره برنامه** هم دکمه نصب دارد (اگر مرورگر اجازه بدهد).
+
+---
+
+## ۳. استفاده آفلاین
+
+* بعد از اولین باز شدن، همه فایل‌های برنامه (کد، فونت وزیرمتن و Inter، آیکون‌ها) در دستگاه ذخیره می‌شوند. بدون اینترنت هم برنامه کامل کار می‌کند.
+* داده‌ها در IndexedDB همان مرورگر ذخیره می‌شوند. برنامه از مرورگر «ذخیره‌سازی ماندگار» می‌خواهد تا داده‌ها خودکار پاک نشوند (وضعیت در تنظیمات دیده می‌شود).
+* **مهم:** پاک کردن داده‌های سایت/مرورگر، داده‌های تراز را هم پاک می‌کند. مرتب پشتیبان بگیرید.
+* وقتی نسخه جدید آماده باشد پیام «نسخه جدید آماده است» با دکمه «بارگذاری مجدد» نمایش داده می‌شود.
+
+---
+
+## ۴. پشتیبان‌گیری و بازیابی
+
+از منوی **پشتیبان‌گیری**:
+
+| کار | توضیح |
+|---|---|
+| دانلود پشتیبان کامل (JSON) | یک فایل با همه حساب‌ها، تراکنش‌ها، بودجه‌ها، اهداف و تنظیمات دانلود می‌شود. |
+| دانلود پشتیبان رمزدار | همان فایل با رمز شما رمزنگاری می‌شود (AES-256-GCM با کلید PBKDF2). **اگر رمز را فراموش کنید، فایل باز نمی‌شود.** |
+| CSV تراکنش‌ها | برای Excel یا Google Sheets. |
+| بازیابی از فایل | فایل JSON یا رمزدار تراز (یا خروجی نسخه قدیمی finance.html) را انتخاب کنید. برنامه فایل را بررسی می‌کند، تعداد حساب و تراکنش را نشان می‌دهد و **فقط بعد از تأیید شما** جایگزین می‌کند. قبل از جایگزینی، از داده‌های فعلی یک نقطه بازیابی ساخته می‌شود. |
+| پشتیبان خودکار | روزانه یا هفتگی یک «نقطه بازیابی» داخل همین دستگاه ساخته می‌شود (۱۵ مورد آخر نگه داشته می‌شود). |
+| نقاط بازیابی | قبل از بازیابی، تبدیل واحد پول و پاک کردن داده‌ها هم خودکار ساخته می‌شوند. هرکدام را می‌توانید بازگردانی یا دانلود کنید. |
+
+> نقاط بازیابی داخل همان مرورگر هستند. برای امنیت واقعی، هر چند وقت یک بار فایل پشتیبان را دانلود و جای دیگری (فلش، Google Drive و …) نگه دارید.
+
+---
+
+## ۵. راه‌اندازی سرور همگام‌سازی (اختیاری)
+
+برای اینکه گوشی و لپ‌تاپ داده یکسان داشته باشند، یک سرور کوچک روی کامپیوتر خودتان یا یک سرور شخصی راه بیندازید. داده‌ها فقط به همین سرور می‌روند.
+
+**نیازمندی:** Node.js نسخه **22.13 یا بالاتر**.
+
+در پوشه `taraz` پنجره cmd را باز کنید و:
+
+```
+cd server
+npm install
+npm run build
+set TARAZ_TOKEN=یک-رمز-طولانی-و-تصادفی-مثل-k7Hq9xP2mV4rT8wZ
+npm start
+```
+
+(در PowerShell به‌جای `set` بنویسید: `$env:TARAZ_TOKEN="..."`. روی لینوکس: `TARAZ_TOKEN=... npm start`)
+
+پیام `Taraz sync server listening on http://0.0.0.0:8787` یعنی سرور روشن است. داده‌ها در `server/data/taraz-sync.db` ذخیره می‌شوند.
+
+**در برنامه:** منوی **همگام‌سازی** ← آدرس سرور (مثلاً `http://localhost:8787`) و همان توکن را وارد کنید ← «آزمایش اتصال» ← «فعال‌سازی همگام‌سازی» ← «همگام‌سازی الان».
+
+تنظیمات اختیاری سرور:
+
+| متغیر | پیش‌فرض | توضیح |
+|---|---|---|
+| `PORT` | `8787` | پورت |
+| `TARAZ_DB` | `./data/taraz-sync.db` | مسیر فایل دیتابیس |
+| `TARAZ_CORS` | `*` | آدرس مجاز برنامه، مثلاً `https://taraz.example.com` |
+| `TARAZ_STATIC` | – | مسیر پوشه `dist` تا خود برنامه هم از همین سرور سرو شود |
+
+**نکته مهم HTTPS:** اگر برنامه از یک آدرس `https://` باز شده باشد، مرورگر اجازه اتصال به سرور `http://` را نمی‌دهد. برای استفاده از روی اینترنت، سرور را پشت HTTPS قرار دهید (مثلاً Cloudflare Tunnel یا یک reverse proxy مثل Caddy/Nginx).
+
+جزئیات فنی و محدودیت‌ها: [docs/SYNC.md](docs/SYNC.md)
+
+---
+
+## ۶. امکانات
+
+* **حساب‌ها:** ساخت، ویرایش، بایگانی، بازگردانی، حذف (فقط اگر استفاده نشده). موجودی همیشه از تاریخچه محاسبه می‌شود.
+* **تراکنش‌ها:** درآمد، هزینه، انتقال؛ ویرایش، کپی، حذف با تأیید، جزئیات؛ جستجو، فیلتر (نوع، حساب، دسته، بازه تاریخ شمسی)، مرتب‌سازی، نمایش ۱۰۰تایی با «نمایش بیشتر».
+* **قوانین مالی:** فقط مبلغ صحیح مثبت (حداکثر ۱۵ رقم)، ارقام فارسی/عربی/انگلیسی پذیرفته می‌شوند، انتقال هرگز درآمد/هزینه حساب نمی‌شود، هیچ عملیاتی موجودی حساب مبدأ را منفی نمی‌کند، همه تغییرات اتمیک هستند.
+* **دسته‌بندی‌ها:** پیش‌فرض‌های جدا برای درآمد و هزینه، دسته سفارشی با نام، رنگ و نماد؛ حذف فقط اگر استفاده نشده.
+* **بودجه:** هفتگی، ماهانه (ماه شمسی در حالت فارسی) یا بازه دلخواه، هشدار نزدیک سقف (۸۰٪) و بیش از سقف، انتقال مانده به دوره بعد.
+* **تراکنش‌های تکراری:** روزانه، هفتگی، ماهانه، سالانه، هر N روز؛ ثبت خودکار یا با تأیید؛ اگر برنامه بسته بوده، در اجرای بعدی بدون تکرار ثبت می‌شوند.
+* **اهداف پس‌انداز:** مبلغ هدف، تاریخ، تصویر، افزودن پول و برداشت (فقط ردیابی؛ موجودی حساب‌ها تغییر نمی‌کند).
+* **تقویم مالی:** نمای روزانه، هفتگی و ماهانه شمسی (شروع هفته از شنبه)، تراکنش‌ها و پرداخت‌های زمان‌بندی‌شده.
+* **گزارش‌ها:** درآمد، هزینه، جریان نقدی، به تفکیک دسته، روند موجودی، مقایسه ماهانه و سالانه، فعالیت روزانه، عملکرد بودجه؛ خروجی **CSV**، **Excel (.xlsx)** و **PDF** (از طریق پنجره چاپ مرورگر ← Save as PDF).
+* **تنظیمات:** زبان فارسی/انگلیسی، تومان/ریال با تبدیل صریح ×۱۰ / ÷۱۰، پوسته تیره/روشن/سیستم، رنگ بنفش یا نارنجی، نام، ارقام فارسی/انگلیسی، قالب تاریخ، حساب و دسته پیش‌فرض، قفل با PIN یا رمز.
+
+---
+
+## ۷. برای برنامه‌نویس‌ها
+
+```
+npm test            # ۶۳ تست خودکار (Vitest)
+npm run build       # TypeScript + ساخت نسخه نهایی در dist/
+npm run qa:e2e      # تست رابط کاربری در مرورگر (Playwright)
+npm run qa:screens  # اسکرین‌شات ۳۶۰ و ۱۴۴۰ پیکسل + بررسی سرریز افقی
+npm run qa:offline  # بررسی کار کردن بدون اینترنت
+```
+
+(اسکریپت‌های `qa:*` به `npx playwright install chromium` نیاز دارند.)
+
+ساختار پوشه‌ها: `src/lib` (منطق خالص و تست‌شده: دفتر کل، تاریخ شمسی، پول، بودجه، تکرار، گزارش، رمزنگاری)، `src/db` (پایگاه داده و همه تغییرات اتمیک)، `src/services` (همگام‌سازی، خروجی‌ها، PWA)، `src/components`، `src/pages`، `src/hooks`، `server/` (سرور همگام‌سازی)، `tests/`.
+ساختار دیتابیس و مهاجرت‌ها: [docs/DATABASE.md](docs/DATABASE.md)
+
+</div>
+
+---
+
+## English
+
+**Taraz** is an offline-first personal finance PWA (React + TypeScript + Vite + Tailwind, Dexie/IndexedDB, Zod, hand-drawn SVG charts, vite-plugin-pwa). Fonts (Vazirmatn, Inter) are bundled locally; the app makes no external requests.
+
+### Run locally
+
+```bash
+npm install
+npm run dev            # http://localhost:5173 (development)
+npm run build && npm run preview   # http://localhost:4173 (production build, installable PWA)
+npm test               # 63 Vitest tests
+```
+
+### Key design points
+
+* Money is stored as integers in one currency (Toman or Rial). Conversion is an explicit, confirmed ×10 / ÷10 of every stored amount, blocked when not exact or when it would overflow.
+* Balances are derived (`opening balance + ledger effects`), never stored. Transfers are never income/expense. Edits are validated with the old version removed; no change may leave an affected account negative. Every multi-record write is one Dexie transaction.
+* Jalali calendar in Persian mode (three-select date input with round-trip validation, Jalali month/year boundaries, Saturday week start), Gregorian in English mode (Monday week start).
+* Recurring items create transactions with deterministic UUIDs per (rule, date): catch-up on start is idempotent.
+* Backups: Zod-validated JSON, AES-GCM (PBKDF2-SHA256, 250k iterations) encrypted backups, automatic restore points, confirmation before replacing data. CSV, XLSX (own minimal writer + fflate) and print-to-PDF report exports.
+* Optional PIN/password lock (PBKDF2 salted hash). It hides the UI; it does not encrypt the local database.
+* Sync: records carry UUID, version, updatedAt and tombstones; local changes are queued in a coalesced outbox. The self-hosted server (`server/`, Node 22.13+ with built-in `node:sqlite`, no native dependencies) is idempotent per op id and never overwrites a newer version from another device; conflicts are kept for the user to resolve. See `docs/SYNC.md`.
+
+### Sync server
+
+```bash
+cd server && npm install && npm run build
+TARAZ_TOKEN="a-long-random-secret" npm start     # listens on :8787, SQLite at server/data/
+```
+
+Optional env: `PORT`, `TARAZ_DB`, `TARAZ_CORS`, `TARAZ_STATIC` (serve `../dist` too). Put it behind HTTPS when used over the internet.
+
+Schema and migrations: `docs/DATABASE.md`.

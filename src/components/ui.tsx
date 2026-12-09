@@ -39,9 +39,9 @@ export function Field({ label, children, hint }: { label: ReactNode; children: R
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, small, label }: { value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (v: T) => void; small?: boolean; label?: string }) {
+export function Segmented<T extends string>({ value, options, onChange, small, label, scroll }: { value: T; options: Array<{ value: T; label: ReactNode }>; onChange: (v: T) => void; small?: boolean; label?: string; scroll?: boolean }) {
   return (
-    <div className={`seg chrome ${small ? 'sm' : ''}`} role="tablist" aria-label={label}>
+    <div className={`seg chrome ${small ? 'sm' : ''} ${scroll ? 'scroll' : ''}`} role="tablist" aria-label={label}>
       {options.map((o) => (
         <button type="button" key={o.value} role="tab" aria-selected={value === o.value} className={value === o.value ? 'on' : ''} onClick={() => onChange(o.value)}>
           {o.label}
@@ -53,7 +53,7 @@ export function Segmented<T extends string>({ value, options, onChange, small, l
 
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
+    <button type="button" role="switch" dir="ltr" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
       <i />
     </button>
   );

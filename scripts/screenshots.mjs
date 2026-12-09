@@ -1,0 +1,128 @@
+// Visual QA: serves dist/, seeds demo data (~1,000 transactions) through the real UI, takes screenshots
+// at 360px and 1440px in Persian-dark and English-light, and checks for horizontal overflow on every page.
+// Usage: npm run build && node scripts/screenshots.mjs
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const DIST = new URL('../dist/', import.meta.url).pathname;
+const OUT = new URL('../screenshots/', import.meta.url).pathname;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const server = createServer(async (req, res) => {
+  const p = normalize(join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  try {
+    const file = p.endsWith('/') ? join(p, 'index.html') : p;
+    const data = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(data);
+  } catch {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(await readFile(join(DIST, 'index.html')));
+  }
+});
+await new Promise((r) => server.listen(4319, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:4319/';
+await mkdir(OUT, { recursive: true });
+
+const PAGES = ['dashboard', 'accounts', 'transactions', 'budgets', 'goals', 'recurring', 'calendar', 'reports', 'categories', 'settings', 'backup', 'sync', 'about'];
+const report = [];
+
+async function overflow(page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth;
+    const bad = [];
+    const docW = document.documentElement.scrollWidth;
+    const main = document.querySelector('.app-main');
+    const sheet = document.querySelector('.sheet-b');
+    for (const el of document.querySelectorAll('body *')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const st = getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.position === 'fixed' && el.classList.contains('scrim')) continue;
+      if (el.closest('.scroll-x, .seg.scroll') && !el.matches('.scroll-x, .seg.scroll')) continue;
+      if (r.right > vw + 1 || r.left < -1) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} [${Math.round(r.left)},${Math.round(r.right)}]`);
+    }
+    return {
+      vw, docW,
+      mainOverflow: main ? main.scrollWidth - main.clientWidth : 0,
+      sheetOverflow: sheet ? sheet.scrollWidth - sheet.clientWidth : 0,
+      offenders: bad.slice(0, 8)
+    };
+  });
+}
+
+async function setup(page, lang, name) {
+  await page.goto(BASE);
+  await page.waitForSelector('#demo-btn');
+  if (lang === 'en') await page.locator('.seg button', { hasText: 'English' }).click();
+  await page.locator('.seg button', { hasText: lang === 'fa' ? 'تومان' : 'Toman' }).click();
+  await page.locator('.center-screen input').first().fill(name);
+  const t0 = Date.now();
+  await page.click('#demo-btn');
+  await page.waitForSelector('.stats', { timeout: 60000 });
+  await page.waitForTimeout(600);
+  return Date.now() - t0;
+}
+
+async function scenario({ id, width, height, lang, theme, name }) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: width < 800 ? 2 : 1, isMobile: width < 800, hasTouch: width < 800 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const seedMs = await setup(page, lang, name);
+  if (theme === 'light') {
+    await page.goto(BASE + '#/settings');
+    await page.locator('.seg button', { hasText: lang === 'fa' ? 'روشن' : 'Light' }).first().click();
+    await page.goto(BASE + '#/dashboard');
+    await page.waitForSelector('.stats');
+    await page.waitForTimeout(400);
+  }
+  const counts = await page.evaluate(async () => {
+    const open = indexedDB.open('taraz');
+    const db = await new Promise((r) => { open.onsuccess = () => r(open.result); });
+    const n = await new Promise((r) => { const q = db.transaction('transactions').objectStore('transactions').count(); q.onsuccess = () => r(q.result); });
+    db.close();
+    return n;
+  });
+  await page.screenshot({ path: `${OUT}${id}-dashboard.png` });
+  // tall capture of the whole dashboard
+  const full = await page.evaluate(() => document.querySelector('.app-main').scrollHeight);
+  await page.setViewportSize({ width, height: Math.min(full + 20, 4000) });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}${id}-dashboard-full.png` });
+  await page.setViewportSize({ width, height });
+  const results = {};
+  for (const p of PAGES) {
+    await page.goto(BASE + '#/' + p);
+    await page.waitForTimeout(450);
+    results[p] = await overflow(page);
+    if (['transactions', 'reports', 'calendar', 'goals', 'budgets'].includes(p)) await page.screenshot({ path: `${OUT}${id}-${p}.png` });
+  }
+  // the add-transaction sheet
+  await page.goto(BASE + '#/dashboard');
+  const addBtn = width < 800 ? '.fab' : '.side-add';
+  await page.waitForSelector(addBtn);
+  await page.click(addBtn);
+  await page.waitForSelector('.sheet');
+  await page.waitForTimeout(350);
+  results['txn-form'] = await overflow(page);
+  await page.screenshot({ path: `${OUT}${id}-add-txn.png` });
+  report.push({ id, width, lang, theme, transactions: counts, seedMs, errors, results });
+  await browser.close();
+}
+
+await scenario({ id: 'desktop-fa-dark', width: 1440, height: 900, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
+await scenario({ id: 'mobile-fa-dark', width: 360, height: 780, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
+await scenario({ id: 'mobile-en-light', width: 360, height: 780, lang: 'en', theme: 'light', name: 'Sepehr' });
+await scenario({ id: 'desktop-en-light', width: 1440, height: 900, lang: 'en', theme: 'light', name: 'Sepehr' });
+await writeFile(`${OUT}report.json`, JSON.stringify(report, null, 2));
+for (const r of report) {
+  const bad = Object.entries(r.results).filter(([, v]) => v.docW > v.vw || v.mainOverflow > 0 || v.sheetOverflow > 0 || v.offenders.length);
+  console.log(`${r.id}: tx=${r.transactions} seed=${r.seedMs}ms errors=${r.errors.length} overflowPages=${bad.map(([k]) => k).join(',') || 'none'}`);
+  for (const [k, v] of bad) console.log('   ', k, JSON.stringify(v));
+  for (const e of r.errors.slice(0, 5)) console.log('    ERR', e);
+}
+server.close();
