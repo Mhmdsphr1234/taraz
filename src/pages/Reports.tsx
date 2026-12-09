@@ -74,7 +74,7 @@ export default function Reports() {
       { name: t('monthly_comparison'), rows: monthly },
       { name: t('budget_performance'), rows: bud }
     ], lang);
-    downloadBlob(bytes, `${fileBase}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    downloadBlob(bytes as BlobPart, `${fileBase}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     toast(t('done'));
   };
 
