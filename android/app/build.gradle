@@ -9,17 +9,13 @@ def vParts = tarazVersion.tokenize('.-').take(3).collect { it.isInteger() ? it.t
 while (vParts.size() < 3) vParts << 0
 def tarazVersionCode = vParts[0] * 10000 + vParts[1] * 100 + vParts[2]
 
-// Release signing: the stable keystore lives (base64-encoded) in ../../android-signing/ — see README.
-def signingDir = rootProject.file('../android-signing')
-def signingProps = new Properties()
-def signingPropsFile = new File(signingDir, 'signing.properties')
-def keystoreB64 = new File(signingDir, 'taraz-release.jks.base64')
-def hasSigning = signingPropsFile.exists() && keystoreB64.exists()
-def keystoreFile = new File(signingDir, 'taraz-release.jks')
-if (hasSigning) {
-    signingPropsFile.withInputStream { signingProps.load(it) }
-    keystoreFile.bytes = Base64.getMimeDecoder().decode(keystoreB64.text.trim())
-}
+// Release signing: the keystore is committed only encrypted (../../android-signing/taraz-release.jks.enc).
+// CI decrypts it to android-signing/taraz-release.jks with the TARAZ_KEYSTORE_PASSPHRASE secret and passes the
+// keystore/key password in the TARAZ_KEYSTORE_PASSWORD environment variable. Without both, the release is unsigned.
+def keystoreFile = rootProject.file('../android-signing/taraz-release.jks')
+def keystorePassword = System.getenv('TARAZ_KEYSTORE_PASSWORD')
+def hasSigning = keystoreFile.exists() && keystorePassword
+if (!hasSigning) logger.warn('Taraz: no android-signing/taraz-release.jks or TARAZ_KEYSTORE_PASSWORD - release APK will be unsigned.')
 
 android {
     namespace = "ir.taraz.app"
@@ -41,9 +37,10 @@ android {
         if (hasSigning) {
             release {
                 storeFile keystoreFile
-                storePassword signingProps['storePassword']
-                keyAlias signingProps['keyAlias']
-                keyPassword signingProps['keyPassword']
+                storePassword keystorePassword
+                keyAlias 'taraz'
+                keyPassword keystorePassword
+                storeType 'pkcs12'
             }
         }
     }

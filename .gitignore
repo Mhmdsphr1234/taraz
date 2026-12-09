@@ -12,3 +12,7 @@ screenshots/
 dist-native
 android-signing/*.jks
 worker/src/site.gen.ts
+android-signing/*.properties
+android-signing/*.base64
+android-signing/*.p12
+secrets/

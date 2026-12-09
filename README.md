@@ -48,7 +48,9 @@
 4. اگر Google Play Protect هشدار داد: **More details / جزئیات بیشتر** ← **Install anyway / در هر صورت نصب شود**.
 5. آیکون «تراز» روی صفحه گوشی است. برنامه کاملاً آفلاین است و اینترنت لازم ندارد.
 
-**به‌روزرسانی:** نسخه جدید APK را دانلود و روی همان قبلی نصب کنید. داده‌ها می‌مانند (همه نسخه‌ها با یک کلید امضا شده‌اند). اگر برنامه را **حذف (Uninstall)** کنید، داده‌هایش هم پاک می‌شود، پس قبلش پشتیبان بگیرید.
+**به‌روزرسانی:** نسخه جدید APK را دانلود و روی همان قبلی نصب کنید. داده‌ها می‌مانند (از نسخه 1.1.1 به بعد همه نسخه‌ها با یک کلید امضا می‌شوند). اگر برنامه را **حذف (Uninstall)** کنید، داده‌هایش هم پاک می‌شود، پس قبلش پشتیبان بگیرید.
+
+> **اگر نسخه 1.0.0 یا 1.1.0 را نصب کرده‌اید:** کلید امضای اندروید از نسخه 1.1.1 عوض شده است، پس نسخه جدید روی آن‌ها نصب نمی‌شود (پیام «App not installed» / «برنامه نصب نشد»). یک بار این کار را بکنید: در برنامه قدیمی از **پشتیبان‌گیری** یک فایل پشتیبان بگیرید ← برنامه قدیمی را حذف کنید ← نسخه 1.1.1 را نصب کنید ← فایل پشتیبان را بازگردانی کنید. (اگر همگام‌سازی را روشن کرده بودید، با همان کد همگام‌سازی هم داده‌ها برمی‌گردند.) از این به بعد به‌روزرسانی‌ها مثل قبل روی هم نصب می‌شوند.
 
 ### نصب روی ویندوز
 
@@ -233,7 +235,7 @@ npm run qa:offline  # بررسی کار کردن بدون اینترنت
 
 3. حدود ۱۰ دقیقه بعد در تب **Actions** کار «Release» سبز می‌شود و در **Releases** نسخه `v1.0.1` با سه فایل `Taraz-1.0.1.apk`، `Taraz-Setup-1.0.1.exe` و `Taraz-Portable-1.0.1.exe` ساخته می‌شود. (از تب Actions ← Release ← **Run workflow** هم بدون تگ می‌شود اجرا کرد؛ آن‌وقت Release با نام `v` + نسخه package.json ساخته/به‌روز می‌شود.)
 
-**کلید امضای اندروید:** در پوشه `android-signing/` است (`taraz-release.jks.base64` + رمزش در `signing.properties`). چون این مخزن خصوصی و شخصی است، کلید داخل مخزن نگه داشته شده تا CI بتواند از آن استفاده کند. **این دو فایل را هرگز حذف یا عوض نکنید و یک نسخه پشتیبان جای دیگر هم نگه دارید**؛ بدون همین کلید، نسخه‌های بعدی روی نسخه نصب‌شده نصب نمی‌شوند. اگر مخزن را عمومی کردید، کلید را از مخزن بیرون ببرید.
+**کلید امضای اندروید:** فایل کلید فقط به‌صورت **رمزنگاری‌شده** در مخزن است: `android-signing/taraz-release.jks.enc` (AES-256-CBC با PBKDF2، ۲۰۰٬۰۰۰ تکرار). رمز باز کردن آن و رمز خود کلید فقط در **GitHub Secrets** مخزن نگه داشته می‌شوند (Settings ← Secrets and variables ← Actions): `TARAZ_KEYSTORE_PASSPHRASE` (رمز باز کردن فایل `.enc`) و `TARAZ_KEYSTORE_PASSWORD` (رمز keystore و کلید، alias `taraz`). CI هنگام ساخت، فایل را باز می‌کند، APK را امضا می‌کند و فایل باز شده را پاک می‌کند. یک نسخه پشتیبان از کلید و دو رمز را بیرون از مخزن، جای امن نگه دارید. **این کلید هرگز نباید عوض شود**؛ با کلید دیگر، نسخه‌های بعدی روی نسخه نصب‌شده نصب نمی‌شوند. هیچ‌وقت کلید باز شده (`.jks`) یا رمزها را commit نکنید. ساخت دستی امضاشده: فایل را با `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android-signing/taraz-release.jks.enc -out android-signing/taraz-release.jks` باز کنید و هنگام ساخت متغیر `TARAZ_KEYSTORE_PASSWORD` را بدهید؛ بدون این‌ها APK بدون امضا ساخته می‌شود.
 
 ساخت دستی (اختیاری): `npm run build:native` (نسخه وب مخصوص برنامه‌ها، بدون Service Worker، در `dist-native/`)، اندروید با `npm run android:apk` (نیاز به JDK 21 و Android SDK)، ویندوز با `npm run win:exe` (روی ویندوز). آیکون‌ها با `python3 scripts/native-icons.py` از آیکون‌های PWA ساخته می‌شوند.
 
@@ -280,6 +282,6 @@ Schema and migrations: `docs/DATABASE.md`.
 ### Native apps (Android / Windows)
 
 * `npm run build:native` builds the web app into `dist-native/` with `--mode native` (no service worker/manifest; CSP allows inline scripts for the Capacitor bridge).
-* **Android:** Capacitor 8 project in `android/` (app id `ir.taraz.app`, minSdk 24, edge-to-edge with `env(safe-area-inset-*)`, light/dark system-bar icons follow the theme, back button closes sheets → goes back → exits on the dashboard). Release signing uses the keystore committed (base64) in `android-signing/`; `android/app/build.gradle` decodes it and reads the version from the root `package.json` (versionCode = major·10000 + minor·100 + patch).
+* **Android:** Capacitor 8 project in `android/` (app id `ir.taraz.app`, minSdk 24, edge-to-edge with `env(safe-area-inset-*)`, light/dark system-bar icons follow the theme, back button closes sheets → goes back → exits on the dashboard). Release signing: the keystore is committed only encrypted (`android-signing/taraz-release.jks.enc`, AES-256-CBC + PBKDF2 200k); CI decrypts it with the `TARAZ_KEYSTORE_PASSPHRASE` Actions secret and signs with `TARAZ_KEYSTORE_PASSWORD` (alias `taraz`). The key must never change. `android/app/build.gradle` signs only when both are present and reads the version from the root `package.json` (versionCode = major·10000 + minor·100 + patch).
 * **Windows:** Electron shell in `electron/` (`main.cjs`), serving the files from a privileged `app://` scheme so IndexedDB persists in `%APPDATA%\Taraz`; single instance, min size 380×600, remembers window size, no menu/devtools when packaged. `npm run electron:prepare` copies `dist-native/` into `electron/web`; `electron-builder` makes the NSIS installer and the portable exe. Not code-signed (SmartScreen warning).
 * **Release:** push a tag `vX.Y.Z` (or run the "Release" workflow manually) → tests, APK, EXEs, GitHub Release with `Taraz-X.Y.Z.apk`, `Taraz-Setup-X.Y.Z.exe`, `Taraz-Portable-X.Y.Z.exe`.
