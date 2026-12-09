@@ -39,7 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.6.3",
+    "@capacitor/android": "^9.1.0",
     "@capacitor/cli": "^8.6.3",
     "@types/node": "^22.20.7",
     "@types/react": "^18.3.32",
