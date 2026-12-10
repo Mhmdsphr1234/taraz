@@ -1,9 +1,11 @@
-import { ArrowLeftRight, Copy, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { useCallback } from 'react';
+import { ArrowLeftRight, Copy, HandCoins, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Money } from './ui';
 import { db } from '../db/db';
 import { deleteTxn } from '../db/repo';
 import type { Txn } from '../lib/types';
+import type { DebtMove } from '../lib/debts';
 
 export function useTxnLabel() {
   const { accById, catById, catName, t } = useApp();
@@ -81,6 +83,38 @@ export function TxnRow({ x, onOpen, actions, showCategory = true }: { x: Txn; on
           </button>
         </span>
       )}
+    </div>
+  );
+}
+
+/** Title of an account movement caused by a debt (lent / borrowed / paid back / received). */
+export function useMoveLabel() {
+  const { t } = useApp();
+  return useCallback((m: DebtMove) => {
+    const k = m.moveKind === 'open' ? (m.debtKind === 'owed' ? 'move_lent' : 'move_borrowed') : m.debtKind === 'owe' ? 'move_repaid' : 'move_received';
+    return t(k, { p: m.person });
+  }, [t]);
+}
+
+/** Read-only row for a debt movement in the transactions list; opens the debt. Never income/expense. */
+export function DebtMoveRow({ m }: { m: DebtMove }) {
+  const { date, t, accById, navigate } = useApp();
+  const title = useMoveLabel()(m);
+  const out = !!m.fromAccountId;
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" className="row" onClick={() => navigate('debts', { id: m.debtId })}>
+        <span className="ic" style={{ background: 'rgba(56,189,248,.14)', color: '#38bdf8' }}>
+          <HandCoins size={19} />
+        </span>
+        <span className="main">
+          <b>{title}{m.description ? ` · ${m.description}` : ''}</b>
+          <small>
+            {date(m.date)} · {t('debt_movement')} · {accById.get(out ? m.fromAccountId : m.toAccountId)?.name ?? '—'}
+          </small>
+        </span>
+        <Money value={m.amount} sign={out ? '-' : '+'} className="amt trf" />
+      </button>
     </div>
   );
 }

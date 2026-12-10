@@ -11,7 +11,8 @@ import { sortAccounts } from '../lib/accounts';
 import { fmtDigits, formatCompact, formatNumber, unitName, type NumFmt } from '../lib/money';
 import { formatDate } from '../lib/format';
 import { calOf, todayIso, weekStartOf } from '../lib/dates';
-import type { Account, Budget, Category, Currency, Goal, GoalEntry, Recurring, Settings, SyncSettings, Txn } from '../lib/types';
+import { debtMoves, type DebtMove } from '../lib/debts';
+import type { Account, Budget, Category, Currency, Debt, DebtPayment, Goal, GoalEntry, Recurring, Settings, SyncSettings, Txn } from '../lib/types';
 import { useRoute, type Route } from './route';
 
 export interface Data {
@@ -23,6 +24,12 @@ export interface Data {
   goals: Goal[];
   goalEntries: GoalEntry[];
   images: Map<string, string>;
+  debts: Debt[];
+  debtPayments: DebtPayment[];
+  /** account movements caused by debts (derived; balances only, never income/expense) */
+  debtMoves: DebtMove[];
+  /** transactions + debt movements: use ONLY for balances / balance history, never for income/expense */
+  ledger: Txn[];
 }
 
 export interface TxnFormRequest {
@@ -88,6 +95,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const goals = useLiveQuery(() => db.goals.toArray(), []);
   const goalEntries = useLiveQuery(() => db.goalEntries.toArray(), []);
   const images = useLiveQuery(() => db.images.toArray(), []);
+  const debts = useLiveQuery(() => db.debts.toArray(), []);
+  const debtPayments = useLiveQuery(() => db.debtPayments.toArray(), []);
   const [route, navigate] = useRoute();
   const [today, setToday] = useState(todayIso());
   const [txnForm, setTxnForm] = useState<TxnFormRequest | null>(null);
@@ -105,21 +114,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const nf: NumFmt = useMemo(() => ({ lang, digits: s.digits }), [lang, s.digits]);
   const currency = profile?.currency ?? null;
 
-  const data: Data = useMemo(
-    () => ({
+  const data: Data = useMemo(() => {
+    const liveDebts = live(debts);
+    // settlements of deleted debts (possible after a sync merge) are ignored everywhere
+    const debtIds = new Set(liveDebts.map((d) => d.id));
+    const livePays = live(debtPayments).filter((p) => debtIds.has(p.debtId));
+    const moves = debtMoves(liveDebts, livePays);
+    const liveTxns = live(txns);
+    return {
       // the user's card order (Cards tab) everywhere: pickers, dashboard, reports, exports
       accounts: sortAccounts(live(accounts)),
       categories: live(categories).sort((a, b) => a.order - b.order),
-      txns: live(txns),
+      txns: liveTxns,
       budgets: live(budgets),
       recurring: live(recurring),
       goals: live(goals),
       goalEntries: live(goalEntries),
-      images: new Map(live(images).map((i) => [i.id, i.dataUrl] as [string, string]))
-    }),
-    [accounts, categories, txns, budgets, recurring, goals, goalEntries, images]
-  );
-  const balances = useMemo(() => computeBalances(data.accounts, data.txns), [data.accounts, data.txns]);
+      images: new Map(live(images).map((i) => [i.id, i.dataUrl] as [string, string])),
+      debts: liveDebts,
+      debtPayments: livePays,
+      debtMoves: moves,
+      ledger: moves.length ? [...liveTxns, ...moves] : liveTxns
+    };
+  }, [accounts, categories, txns, budgets, recurring, goals, goalEntries, images, debts, debtPayments]);
+  const balances = useMemo(() => computeBalances(data.accounts, data.ledger), [data.accounts, data.ledger]);
   const accById = useMemo(() => new Map(data.accounts.map((a) => [a.id, a])), [data.accounts]);
   const catById = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
 

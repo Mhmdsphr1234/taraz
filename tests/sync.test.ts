@@ -5,7 +5,8 @@ import { SyncStore } from '../server/src/store';
 import { createApp } from '../server/src/app';
 import { DEFAULT_LIMITS, spaceIdFromToken, type EncOp } from '../server/src/core';
 import { cat, freshDb } from './helpers';
-import { saveAccount, saveTxn, getSettings, deleteTxn, getSyncSettings } from '../src/db/repo';
+import { saveAccount, saveTxn, getSettings, deleteTxn, getSyncSettings, saveDebt, saveDebtPayment, deleteDebt } from '../src/db/repo';
+import { debtMoves } from '../src/lib/debts';
 import { createSpace, joinSpace, leaveSpace, resolveConflict, syncNow, testConnection } from '../src/services/sync';
 import { codeFromText, contentHash, contentKey, decryptRecord, deriveKeys, encryptRecord, formatCode, generateCode, isValidCode, normalizeCode } from '../src/lib/e2e';
 import { computeBalances } from '../src/lib/ledger';
@@ -230,6 +231,37 @@ describe('two devices syncing through the server with a sync code', () => {
     expect((await getSyncSettings(d3)).code).toBe('');
     expect(store.stats(keys.spaceId).records).toBe(0);
     expect((await d3.accounts.get(B.id))!.name).toBe('Wallet'); // local data stays
+  });
+
+  it('debts and settlements sync end-to-end encrypted; the other device derives the same balances', async () => {
+    const d1 = await freshDb();
+    const A = await saveAccount(d1, { name: 'Card', openingBalance: 1000 });
+    const debt = await saveDebt(d1, { kind: 'owed', person: 'Debtor secret', amount: 300, date: '2025-01-02', accountId: A.id, description: 'Loan secret' });
+    await saveDebtPayment(d1, { debtId: debt.id, amount: 100, date: '2025-01-05', accountId: A.id });
+    const code = await createSpace(d1, net, url);
+    const dump = JSON.stringify(store.db.prepare("SELECT * FROM e2e_records WHERE tbl IN ('debts','debtPayments')").all());
+    expect(dump).toContain('debtPayments');
+    expect(dump).not.toContain('Debtor secret');
+    expect(dump).not.toContain('Loan secret');
+    const d2 = await freshDb();
+    await joinSpace(d2, code, net, url);
+    expect((await d2.debts.get(debt.id))!.person).toBe('Debtor secret');
+    const withDebts = async (db: TarazDB) => computeBalances((await db.accounts.toArray()).filter((a) => !a.deleted), [
+      ...(await db.transactions.toArray()).filter((t) => !t.deleted),
+      ...debtMoves((await db.debts.toArray()).filter((x) => !x.deleted), (await db.debtPayments.toArray()).filter((x) => !x.deleted))
+    ]);
+    expect((await withDebts(d2)).get(A.id)).toBe(800);
+    // settle on device 2, delete on device 1 after pulling: tombstones travel both ways
+    await saveDebtPayment(d2, { debtId: debt.id, amount: 200, date: '2025-01-06' });
+    await syncNow(d2, net);
+    await syncNow(d1, net);
+    expect((await d1.debtPayments.toArray()).filter((p) => !p.deleted)).toHaveLength(2);
+    await deleteDebt(d1, debt.id);
+    await syncNow(d1, net);
+    await syncNow(d2, net);
+    expect((await d2.debts.get(debt.id))!.deleted).toBe(1);
+    expect((await d2.debtPayments.toArray()).every((p) => p.deleted === 1)).toBe(true);
+    expect((await withDebts(d2)).get(A.id)).toBe(1000);
   });
 
   it('CORS allows the official app origins only, and rate limiting kicks in', async () => {

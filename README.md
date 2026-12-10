@@ -6,7 +6,7 @@
 
 **مدیریت مالی شخصی؛ آفلاین، خصوصی، رایگان**
 
-برنامه‌ای فارسی برای حساب‌ها، درآمد و هزینه، بودجه و اهداف پس‌انداز، با تقویم شمسی. همه‌چیز روی دستگاه خودتان می‌ماند.
+برنامه‌ای فارسی برای حساب‌ها، درآمد و هزینه، بودجه، اهداف پس‌انداز و بدهی و طلب، با تقویم شمسی. همه‌چیز روی دستگاه خودتان می‌ماند.
 
 [![Latest release](https://img.shields.io/github/v/release/Mhmdsphr1234/taraz?label=%D9%86%D8%B3%D8%AE%D9%87&color=7c6cff)](https://github.com/Mhmdsphr1234/taraz/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Mhmdsphr1234/taraz/total?label=%D8%AF%D8%A7%D9%86%D9%84%D9%88%D8%AF&color=2ee59d)](https://github.com/Mhmdsphr1234/taraz/releases)
@@ -26,6 +26,12 @@
     <td><img src="docs/screenshots/mobile-fa-dark-add-txn.png" width="230" alt="ثبت تراکنش"></td>
     <td><img src="docs/screenshots/mobile-fa-dark-calendar.png" width="230" alt="تقویم مالی شمسی"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/mobile-fa-dark-debts.png" width="230" alt="بدهی و طلب: جمع بدهی‌ها، طلب‌ها و خالص"></td>
+    <td><img src="docs/screenshots/mobile-fa-dark-debts-people.png" width="230" alt="خلاصه بدهی و طلب هر شخص"></td>
+    <td><img src="docs/screenshots/mobile-fa-dark-debt-form.png" width="230" alt="ثبت بدهی یا طلب با پیشنهاد نام اشخاص"></td>
+    <td><img src="docs/screenshots/desktop-fa-dark-debts.png" width="230" alt="بدهی و طلب روی دسکتاپ"></td>
+  </tr>
 </table>
 
 </div>
@@ -39,6 +45,7 @@
 - 📊 **بودجه** – هفتگی، ماهانه (ماه شمسی) یا بازه دلخواه، با هشدار نزدیک سقف.
 - ⏰ **تراکنش‌های تکراری** – قسط، اجاره، حقوق؛ ثبت خودکار حتی اگر برنامه بسته بوده باشد.
 - 🎯 **اهداف پس‌انداز** – با تصویر، تاریخ هدف و پیشرفت.
+- 🤝 **بدهی و طلب** – ثبت بدهی‌هایتان به دیگران و طلب‌هایتان از دیگران (شخص، مبلغ، بابت، تاریخ و سررسید)؛ پرداخت قسطی یا کامل با محاسبه خودکار باقی‌مانده، جمع بدهی/طلب/خالص، خلاصه هر شخص، یادآوری سررسید در داشبورد و تقویم. اگر پول واقعاً از کارتی جابه‌جا شد، موجودی کارت درست تغییر می‌کند ولی درآمد یا هزینه حساب نمی‌شود.
 - 🗓️ **تقویم مالی شمسی** – نمای روز، هفته و ماه (شروع هفته از شنبه).
 - 📈 **گزارش‌ها** – جریان نقدی، دسته‌ها، روند موجودی، مقایسه ماه و سال؛ خروجی **CSV**، **Excel** و **PDF**.
 - 💾 **پشتیبان‌گیری** – فایل JSON یا رمزدار (AES-256)، نقاط بازیابی خودکار.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeftRight, BarChart3, CreditCard, CalendarDays, CloudUpload, Home, Info, LayoutGrid, Plus, RefreshCw, Repeat, Settings, Tags, Target, CalendarRange
+  ArrowLeftRight, BarChart3, CreditCard, CalendarDays, CloudUpload, HandCoins, Home, Info, LayoutGrid, Plus, RefreshCw, Repeat, Settings, Tags, Target, CalendarRange
 } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import type { Page } from '../hooks/route';
@@ -15,6 +15,7 @@ export const NAV: Array<{ page: Page; key: I18nKey; icon: typeof Home }> = [
   { page: 'transactions', key: 'nav_transactions', icon: ArrowLeftRight },
   { page: 'budgets', key: 'nav_budgets', icon: CalendarRange },
   { page: 'goals', key: 'nav_goals', icon: Target },
+  { page: 'debts', key: 'nav_debts', icon: HandCoins },
   { page: 'recurring', key: 'nav_recurring', icon: Repeat },
   { page: 'calendar', key: 'nav_calendar', icon: CalendarDays },
   { page: 'reports', key: 'nav_reports', icon: BarChart3 },

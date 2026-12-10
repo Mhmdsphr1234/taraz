@@ -2,7 +2,7 @@
 
 ## 1. Local database (browser, IndexedDB via Dexie)
 
-Database name: `taraz`. Defined in `src/db/db.ts`. Current schema version: **2** (v1 = app ≤ 1.2.0, v2 = app 1.3.0).
+Database name: `taraz`. Defined in `src/db/db.ts`. Current schema version: **3** (v1 = app ≤ 1.2.0, v2 = app 1.3.0, v3 = app 1.4.0).
 
 All money fields are **integers** in the single app currency (`profile.currency`: `toman` | `rial`).
 All dates are ISO `YYYY-MM-DD` (Gregorian) strings; Jalali is only a display/input format.
@@ -20,6 +20,8 @@ All dates are ISO `YYYY-MM-DD` (Gregorian) strings; Jalali is only a display/inp
 | `goals` | `name, target, targetDate, description, imageId, color` | tracking only – never part of account balances |
 | `goalEntries` | `goalId, kind (deposit/withdraw), amount, date, note` | saved amount = deposits − withdrawals |
 | `images` | `dataUrl` | goal images, resized to ≤640px JPEG before storing |
+| `debts` (v3) | `kind (owe/owed), person, amount, description, date, dueDate ('' = none), note, accountId ('' = record only), createdAt` | debts (`owe` = I owe) and receivables (`owed` = owed to me). **No remaining/paid/status column** – derived from `debtPayments`. People are not a table: the people list = distinct `person` names, grouped by a normalised key (trim, single spaces, ي/ى→ی, ك→ک, lower case) |
+| `debtPayments` (v3) | `debtId, amount, date, note, accountId ('' = record only), createdAt` | partial/full settlements. remaining = `amount − Σ live payments` (never below 0 in the UI) |
 
 Indexed fields (Dexie `stores`): see `src/db/db.ts`.
 
@@ -38,7 +40,15 @@ Indexed fields (Dexie `stores`): see `src/db/db.ts`.
 * Every multi-record change runs in **one Dexie read-write transaction** (atomic).
 * Balance = opening balance + Σ ledger effects; computed on read, never stored.
 * Before saving/editing/deleting a transaction, the ledger is evaluated with the old version removed; any change that would make an affected account negative is rejected.
-* Accounts with transactions or recurring rules can only be archived.
+* Accounts with transactions, recurring rules or linked debts/settlements can only be archived.
+* **Debts & receivables** (`src/lib/debts.ts`): a debt or settlement with an `accountId` produces a *derived* ledger entry
+  (`debtMoves()`): a one-sided `transfer` (the other side is `''` = outside the app). Direction: lending (`owed`) takes money
+  out, borrowing (`owe`) brings it in; a settlement goes the other way. These entries are added to the transactions only where
+  balances are computed (`ledgerCtx` in the repo, `data.ledger` in the UI: balances, the no-negative guard, balance history) and
+  are never stored; reports, budgets and dashboard income/expense read only the stored transactions, so debt money is never
+  income or expense. Rules: a settlement can't exceed the remaining amount (`err_overpay`), a debt's amount can't go below what is
+  settled, settlement dates are on/after the debt date, new movements need an active account, and every create/edit/delete
+  (deleting a debt also tombstones its settlements) runs in one transaction with the no-negative check over all affected entries.
 * Deletes are tombstones (`deleted = 1`) so history and sync are preserved.
 
 ### Migrations
@@ -58,8 +68,17 @@ History:
   `updatedAt`/`version` or queue sync ops (two devices upgrading never conflict). Covered by `tests/accounts-order.test.ts`
   (a real v1 database is created, filled and upgraded).
 
+* **v3 (app 1.4.0)** – additive: new tables `debts` (`id, deleted, kind, dueDate`) and `debtPayments` (`id, debtId, deleted`).
+  No existing record is touched and no sync op is queued. If sync is set up, the pull cursor in `meta.sync` is reset to 0 once,
+  because a device on 1.3.0 skipped records of tables it did not know (debts written by a device that updated earlier); the full
+  pull never overwrites newer or pending local data. Covered by `tests/debts.test.ts` (real v2 and v1 databases are created,
+  filled and upgraded).
+
 The backup file format has its own `schemaVersion` (still 1, validated with Zod in `src/lib/backupSchema.ts`): `accounts[].order` is optional, so
 backups from 1.2.0 and older import fine (cards get an order on import), and 1.2.0 can still import a 1.3.0 backup (it ignores `order`).
+`data.debts` and `data.debtPayments` (1.4.0) are optional (default `[]`), so older backups import; app 1.3.0 validates `data`
+with a Zod object that strips unknown keys, so it imports a 1.4.0 backup without the debts (linked debt movements are then
+missing from its balances). Referential checks: a live settlement must point to a debt in the file, linked `accountId`s must exist.
 Old prototype exports (`finance.html`) are converted automatically on import.
 
 ## 2. Sync server database (SQLite, `server/`)

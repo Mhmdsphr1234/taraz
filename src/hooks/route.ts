@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const PAGES = ['dashboard', 'accounts', 'transactions', 'budgets', 'goals', 'recurring', 'calendar', 'reports', 'categories', 'settings', 'backup', 'sync', 'about'] as const;
+export const PAGES = ['dashboard', 'accounts', 'transactions', 'budgets', 'goals', 'debts', 'recurring', 'calendar', 'reports', 'categories', 'settings', 'backup', 'sync', 'about'] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {

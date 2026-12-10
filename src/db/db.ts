@@ -7,6 +7,8 @@ import type {
   BackupPoint,
   Category,
   ConflictRec,
+  Debt,
+  DebtPayment,
   Goal,
   GoalEntry,
   ImageRec,
@@ -33,6 +35,8 @@ export class TarazDB extends Dexie {
   goals!: Table<Goal, string>;
   goalEntries!: Table<GoalEntry, string>;
   images!: Table<ImageRec, string>;
+  debts!: Table<Debt, string>;
+  debtPayments!: Table<DebtPayment, string>;
   meta!: Table<MetaRow, string>;
   outbox!: Table<OutboxOp, string>;
   conflicts!: Table<ConflictRec, string>;
@@ -77,6 +81,17 @@ export class TarazDB extends Dexie {
         if (meta && settings.defaultAccountId) {
           await tx.table('meta').put({ key: 'settings', value: { ...(meta.value as object), defaultAccountId: '' } });
         }
+      });
+    // Migration v3 (app 1.4.0) – additive only: two new synced tables for debts & receivables.
+    // No existing record is touched. If sync is on, the pull cursor is reset to 0 once: while this device
+    // still ran 1.3.0 it skipped records of tables it did not know (debts from a device that updated
+    // earlier), and a full pull fetches them now. The pull never overwrites anything newer or pending.
+    this.version(3)
+      .stores({ debts: 'id, deleted, kind, dueDate', debtPayments: 'id, debtId, deleted' })
+      .upgrade(async (tx) => {
+        const sync = await tx.table('meta').get('sync');
+        const v = sync?.value as { cursor?: number } | undefined;
+        if (v && v.cursor) await tx.table('meta').put({ key: 'sync', value: { ...v, cursor: 0 } });
       });
   }
 }

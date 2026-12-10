@@ -133,6 +133,39 @@ await sheet.locator('button', { hasText: 'ذخیره' }).click();
 await page.waitForTimeout(300);
 ok('goal shows 20%', (await page.locator('.grid-auto').innerText()).includes('۲۰%'));
 
+// debts & receivables: lend 200,000 from the first card, overpay is rejected, settle in full
+await page.goto(B + '#/debts');
+await btn('ثبت بدهی یا طلب').click();
+await sheet.locator('.seg button', { hasText: 'او بدهکار من است' }).click();
+await sheet.locator('#debt-person').fill('علی');
+await sheet.locator('.input-amount').fill('۲۰۰۰۰۰');
+await sheet.locator('[role="switch"]').click();
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(400);
+ok('debt saved', (await sheet.count()) === 0 && (await page.locator('.stat.g-in').innerText()).includes('۲۰۰٬۰۰۰'));
+await page.goto(B + '#/dashboard');
+await page.waitForTimeout(300);
+ok('lending lowers the balance (800,000) but is no expense', (await page.locator('.stat.g-bal').innerText()).includes('۸۰۰٬۰۰۰') && !(await page.locator('.stat.g-ex').innerText()).includes('۲۰۰٬۰۰۰'));
+await page.goto(B + '#/debts');
+await btn('دریافت طلب').first().click();
+await sheet.locator('.input-amount').fill('250000');
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(200);
+ok('overpay rejected', (await sheet.locator('.err').innerText()).includes('باقی‌مانده'));
+await sheet.locator('button', { hasText: 'کل مبلغ باقی‌مانده' }).click();
+await sheet.locator('button', { hasText: 'ذخیره' }).click();
+await page.waitForTimeout(400);
+ok('settled: no open receivable left', (await page.locator('.stat.g-in').innerText()).includes('۰ مورد باز'));
+await page.goto(B + '#/dashboard');
+await page.waitForTimeout(300);
+ok('receipt restores the balance (1,000,000)', (await page.locator('.stat.g-bal').innerText()).includes('۱٬۰۰۰٬۰۰۰'));
+await page.goto(B + '#/debts');
+await btn('ثبت بدهی یا طلب').click();
+await sheet.locator('#debt-person').focus();
+await page.waitForTimeout(200);
+ok('person name suggested', (await sheet.locator('.chip', { hasText: 'علی' }).count()) === 1);
+await page.keyboard.press('Escape');
+
 // switch to English
 await page.goto(B + '#/settings');
 await page.locator('.seg button', { hasText: 'English' }).click();

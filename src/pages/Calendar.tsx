@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, HandCoins, Plus, Repeat } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, CardHeader, Empty, Money, PageHeader, Segmented } from '../components/ui';
 import { TxnRow } from '../components/TxnRow';
@@ -7,12 +7,13 @@ import { TxnDetails } from '../components/TxnForm';
 import { addDays, addMonthsStart, monthName, monthRange, parts, weekday, weekdayName, weekRange } from '../lib/dates';
 import { projectDates } from '../lib/recurring';
 import { formatDateFull } from '../lib/format';
-import type { Recurring, Txn } from '../lib/types';
+import { paidMap } from '../lib/debts';
+import type { Debt, Recurring, Txn } from '../lib/types';
 
 type View = 'day' | 'week' | 'month';
 
 export default function Calendar() {
-  const { t, data, today, cal, weekStart, lang, digits, compact, nf, openTxnForm, catById, catName } = useApp();
+  const { t, data, today, cal, weekStart, lang, digits, compact, nf, openTxnForm, catById, catName, navigate } = useApp();
   const [view, setView] = useState<View>('month');
   const [anchor, setAnchor] = useState(today);
   const [sel, setSel] = useState(today);
@@ -21,6 +22,18 @@ export default function Calendar() {
   const [rs, re] = view === 'month' ? monthRange(anchor, cal) : view === 'week' ? weekRange(anchor, weekStart) : [anchor, anchor];
   const gridStart = view === 'month' ? weekRange(rs, weekStart)[0] : rs;
   const gridEnd = view === 'month' ? weekRange(re, weekStart)[1] : re;
+
+  const paid = useMemo(() => paidMap(data.debtPayments), [data.debtPayments]);
+  // due dates of open debts & receivables
+  const dues = useMemo(() => {
+    const m = new Map<string, Debt[]>();
+    for (const d of data.debts) {
+      if (!d.dueDate || d.dueDate < gridStart || d.dueDate > gridEnd || d.amount - (paid.get(d.id) ?? 0) <= 0) continue;
+      const a = m.get(d.dueDate);
+      if (a) a.push(d); else m.set(d.dueDate, [d]);
+    }
+    return m;
+  }, [data.debts, paid, gridStart, gridEnd]);
 
   const { byDay, sched } = useMemo(() => {
     const byDay = new Map<string, Txn[]>();
@@ -57,8 +70,19 @@ export default function Calendar() {
   const dayList = (d: string) => {
     const tx = byDay.get(d) ?? [];
     const sc = sched.get(d) ?? [];
+    const du = dues.get(d) ?? [];
     return (
       <>
+        {du.map((x) => (
+          <button type="button" key={'debt' + x.id} className="row" style={{ borderStyle: 'dashed' }} onClick={() => navigate('debts', { id: x.id })}>
+            <span className="ic" style={{ background: 'rgba(56,189,248,.14)', color: '#38bdf8' }}><HandCoins size={18} /></span>
+            <span className="main">
+              <b>{x.person}{x.description ? ` · ${x.description}` : ''}</b>
+              <small>{d < today ? t('overdue') : t('debt_due')} · {t(x.kind === 'owe' ? 'debt_owe' : 'debt_owed')}</small>
+            </span>
+            <Money value={x.amount - (paid.get(x.id) ?? 0)} className={`amt ${x.kind === 'owe' ? 'exp' : 'inc'}`} />
+          </button>
+        ))}
         {sc.map((r) => (
           <div key={r.id + d} className="row" style={{ borderStyle: 'dashed' }}>
             <span className="ic" style={{ background: 'var(--tint)', color: 'var(--ac)' }}><Repeat size={18} /></span>
@@ -70,7 +94,7 @@ export default function Calendar() {
           </div>
         ))}
         {tx.map((x) => <TxnRow key={x.id} x={x} onOpen={setOpen} />)}
-        {!tx.length && !sc.length && <Empty>{t('no_activity')}</Empty>}
+        {!tx.length && !sc.length && !du.length && <Empty>{t('no_activity')}</Empty>}
       </>
     );
   };
@@ -97,6 +121,7 @@ export default function Calendar() {
               const exp = tx.filter((x) => x.type === 'expense').reduce((s, x) => s + x.amount, 0);
               const hasTr = tx.some((x) => x.type === 'transfer');
               const sc = (sched.get(d) ?? []).length > 0;
+              const hasDue = (dues.get(d) ?? []).length > 0;
               const out = d < rs || d > re;
               return (
                 <button type="button" key={d} className={`d ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d)} aria-label={formatDateFull(d, nf)}>
@@ -108,6 +133,7 @@ export default function Calendar() {
                     {exp > 0 && <i style={{ background: 'var(--exp)' }} />}
                     {hasTr && <i style={{ background: 'var(--trf)' }} />}
                     {sc && <i style={{ background: '#ffb82e' }} />}
+                    {hasDue && <i style={{ background: '#38bdf8' }} />}
                   </span>
                 </button>
               );
@@ -120,6 +146,7 @@ export default function Calendar() {
             <span><i style={{ background: 'var(--exp)' }} />{t('expense')}</span>
             <span><i style={{ background: 'var(--trf)' }} />{t('transfer')}</span>
             <span><i style={{ background: '#ffb82e' }} />{t('scheduled')}</span>
+            {data.debts.length > 0 && <span><i style={{ background: '#38bdf8' }} />{t('debt_due')}</span>}
           </div>
         )}
         {view === 'week' && days.map((d) => (

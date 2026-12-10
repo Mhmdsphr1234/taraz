@@ -9,7 +9,8 @@ import { balanceHistory, daysInRange, matchesFilter, summarize } from '../lib/re
 import { budgetStatus } from '../lib/budget';
 import { formatDate } from '../lib/format';
 import { downloadBlob, stamp } from '../services/download';
-import { reportXlsx, txnCsv, txnTable } from '../services/exports';
+import { debtTables, reportXlsx, txnCsv, txnTable } from '../services/exports';
+import { debtTotals } from '../lib/debts';
 import type { Cell } from '../lib/xlsx';
 
 type Preset = 'this_month' | 'last_month' | 'this_year' | 'last_year' | 'custom';
@@ -34,7 +35,7 @@ export default function Reports() {
   const filter = useMemo(() => ({ from, to, accountIds: acc ? new Set([acc]) : undefined, categoryIds: cat ? new Set([cat]) : undefined }), [from, to, acc, cat]);
   const s = useMemo(() => summarize(data.txns, filter, cal), [data.txns, filter, cal]);
   const annual = useMemo(() => summarize(data.txns, { ...filter, from: undefined, to: undefined }, cal), [data.txns, filter, cal]);
-  const hist = useMemo(() => balanceHistory(data.accounts, data.txns, acc ? new Set([acc]) : null, addMonthsStart(to, -11, cal), to, cal, 12), [data.accounts, data.txns, acc, from, to, cal]);
+  const hist = useMemo(() => balanceHistory(data.accounts, data.ledger, acc ? new Set([acc]) : null, addMonthsStart(to, -11, cal), to, cal, 12), [data.accounts, data.ledger, acc, from, to, cal]);
   const filtered = useMemo(() => data.txns.filter((x) => matchesFilter(x, filter)), [data.txns, filter]);
 
   const catItems = (m: Map<string, number>) =>
@@ -72,7 +73,8 @@ export default function Reports() {
       { name: t('nav_transactions'), rows: txnTable(filtered, ctx) },
       { name: t('category'), rows: byCat },
       { name: t('monthly_comparison'), rows: monthly },
-      { name: t('budget_performance'), rows: bud }
+      { name: t('budget_performance'), rows: bud },
+      ...(data.debts.length ? [{ name: t('debt_sheet'), rows: debtTables(data.debts, data.debtPayments, ctx, today).debts }] : [])
     ], lang);
     downloadBlob(bytes as BlobPart, `${fileBase}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     toast(t('done'));
@@ -142,6 +144,23 @@ export default function Reports() {
           <BarChart labels={days.map((d) => digits(formatDate(d, { lang, digits: 'latin', dateStyle: 'short' }).slice(-2)))} a={days.map((d) => s.byDay.get(d)?.income ?? 0)} b={days.map((d) => s.byDay.get(d)?.expense ?? 0)} height={190} />
         </Card>
       </div>
+      {data.debts.length > 0 && (() => {
+        const dt = debtTotals(data.debts, data.debtPayments, today);
+        return (
+          <Card className="mb-4">
+            <CardHeader title={t('nav_debts')}>
+              <button type="button" className="link no-print" onClick={() => app.navigate('debts')}>{t('view_all')}</button>
+            </CardHeader>
+            <div className="flex gap-4 flex-wrap text-[14px]">
+              <span><span className="muted">{t('total_owe')}: </span><Money value={dt.owe} className="exp font-bold" /></span>
+              <span><span className="muted">{t('total_owed')}: </span><Money value={dt.owed} className="inc font-bold" /></span>
+              <span><span className="muted">{t('debt_net')}: </span><Money value={dt.net} sign={dt.net > 0 ? '+' : dt.net < 0 ? '-' : ''} className="font-bold" /></span>
+              {dt.overdue > 0 && <span className="badge bad">{t('debts_overdue_n', { n: digits(dt.overdue) })}</span>}
+            </div>
+            <p className="muted text-[12.5px] mt-2 mb-0">{t('debt_not_income')}</p>
+          </Card>
+        );
+      })()}
       <Card className="mb-4">
         <CardHeader title={t('budget_performance')} />
         {budgets.length ? (

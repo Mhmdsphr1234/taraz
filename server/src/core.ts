@@ -8,7 +8,7 @@
 // No Node or Workers imports here: the caller passes a tiny SQL adapter and runs `push` inside a transaction.
 
 export const PROTOCOL = 2;
-export const TABLES = ['profile', 'accounts', 'categories', 'transactions', 'budgets', 'recurring', 'goals', 'goalEntries', 'images'] as const;
+export const TABLES = ['profile', 'accounts', 'categories', 'transactions', 'budgets', 'recurring', 'goals', 'goalEntries', 'images', 'debts', 'debtPayments'] as const;
 
 export interface Limits {
   /** max characters of one encrypted payload */

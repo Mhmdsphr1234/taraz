@@ -8,6 +8,8 @@ import type {
   Budget,
   Category,
   Currency,
+  Debt,
+  DebtPayment,
   Goal,
   GoalEntry,
   ImageRec,
@@ -138,6 +140,34 @@ export const ImageSchema = z.object({
   dataUrl: z.string().max(3_000_000).refine((s) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s), 'bad image')
 });
 
+// debts & receivables (app 1.4.0). Remaining amounts are derived, never stored.
+export const DebtSchema = z
+  .object({
+    ...meta,
+    kind: z.enum(['owe', 'owed']),
+    person: str(80).min(1),
+    amount,
+    description: str(),
+    date: iso,
+    dueDate: isoOrEmpty,
+    note: str(2000),
+    accountId: str(64),
+    createdAt: z.number().int().min(0)
+  })
+  .superRefine((d, ctx) => {
+    if (!d.person.trim()) ctx.addIssue({ code: 'custom', message: 'person required' });
+  });
+
+export const DebtPaymentSchema = z.object({
+  ...meta,
+  debtId: str(64).min(1),
+  amount,
+  date: iso,
+  note: str(),
+  accountId: str(64),
+  createdAt: z.number().int().min(0)
+});
+
 export const ProfileSchema = z.object({ ...meta, currency: z.enum(['toman', 'rial']) });
 
 export const BackupSchema = z.object({
@@ -155,7 +185,10 @@ export const BackupSchema = z.object({
     recurring: z.array(RecurringSchema),
     goals: z.array(GoalSchema),
     goalEntries: z.array(GoalEntrySchema),
-    images: z.array(ImageSchema)
+    images: z.array(ImageSchema),
+    // added in 1.4.0: optional so older backups import; app 1.3.0 and older simply ignore them
+    debts: z.array(DebtSchema).optional().default([]),
+    debtPayments: z.array(DebtPaymentSchema).optional().default([])
   })
 });
 
@@ -168,6 +201,8 @@ export interface BackupData {
   goals: Goal[];
   goalEntries: GoalEntry[];
   images: ImageRec[];
+  debts: Debt[];
+  debtPayments: DebtPayment[];
 }
 
 export interface BackupFile {
@@ -208,6 +243,18 @@ export function parseBackup(raw: unknown): ParseResult {
   }
   const goals = new Set(b.data.goals.map((g) => g.id));
   for (const e of b.data.goalEntries) if (!e.deleted && !goals.has(e.goalId)) return { ok: false, error: 'unknown goal ' + e.goalId };
+  const debts = new Map(b.data.debts.map((d) => [d.id, d]));
+  for (const d of b.data.debts) {
+    if (!d.deleted && d.accountId && !acc.has(d.accountId)) return { ok: false, error: 'unknown account in debt ' + d.id };
+  }
+  // (no "overpaid" check: two devices may each record a settlement before syncing; the app shows such a
+  // debt as settled and a user's own backup must always restore)
+  for (const p of b.data.debtPayments) {
+    if (p.deleted) continue;
+    const d = debts.get(p.debtId);
+    if (!d) return { ok: false, error: 'unknown debt ' + p.debtId };
+    if (p.accountId && !acc.has(p.accountId)) return { ok: false, error: 'unknown account in debt payment ' + p.id };
+  }
   return { ok: true, backup: b };
 }
 
@@ -275,7 +322,7 @@ export function fromPrototype(raw: unknown): unknown | null {
     appVersion: 'prototype',
     profile: { id: 'profile', version: 0, updatedAt: now, deleted: 0, currency: o.set.cur },
     settings: { userName: o.set.name ?? '', lang: o.set.lang === 'fa' ? 'fa' : 'en' },
-    data: { accounts, categories, transactions, budgets: [], recurring: [], goals: [], goalEntries: [], images: [] }
+    data: { accounts, categories, transactions, budgets: [], recurring: [], goals: [], goalEntries: [], images: [], debts: [], debtPayments: [] }
   };
 }
 
@@ -290,7 +337,9 @@ const SYNC_RECORD_SCHEMAS: Record<string, z.ZodTypeAny> = {
   recurring: RecurringSchema,
   goals: GoalSchema,
   goalEntries: GoalEntrySchema,
-  images: ImageSchema
+  images: ImageSchema,
+  debts: DebtSchema,
+  debtPayments: DebtPaymentSchema
 };
 
 /**
