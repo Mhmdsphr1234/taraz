@@ -12,6 +12,7 @@ import { addDays } from '../lib/dates';
 import type { Frequency, Recurring as Rule, Txn, TxType } from '../lib/types';
 import type { I18nKey } from '../lib/i18n';
 import { sortTxns } from './Dashboard';
+import { pickTransferPair } from '../lib/accounts';
 
 export default function Recurring() {
   const { t, data, today, date, digits, catById, catName, accById, confirm, toast, errorToast } = useApp();
@@ -82,11 +83,11 @@ export default function Recurring() {
 function RecurringForm({ initial, onClose }: { initial: Partial<Rule>; onClose: () => void }) {
   const { t, data, num, today, settings, lang, toast, cal } = useApp();
   const active = data.accounts.filter((a) => !a.archived || a.id === initial.fromAccountId || a.id === initial.toAccountId);
-  const first = active.find((a) => a.id === settings.defaultAccountId)?.id ?? active[0]?.id ?? '';
+  const [first, second] = pickTransferPair(data.accounts, settings.defaultAccountId);
   const [type, setType] = useState<TxType>(initial.type ?? 'expense');
   const [amount, setAmount] = useState(initial.amount ? num(initial.amount) : '');
   const [from, setFrom] = useState(initial.fromAccountId || first);
-  const [to, setTo] = useState(initial.toAccountId || (type === 'transfer' ? active.find((a) => a.id !== first)?.id ?? '' : first));
+  const [to, setTo] = useState(initial.toAccountId || (type === 'transfer' ? second : first));
   const [cat, setCat] = useState(initial.categoryId || settings.defaultExpenseCategoryId);
   const [desc, setDesc] = useState(initial.description ?? '');
   const [freq, setFreq] = useState<Frequency>(initial.frequency ?? 'monthly');

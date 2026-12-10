@@ -19,11 +19,7 @@ export default function Setup() {
     setBusy(true);
     try {
       await completeSetup(db, { lang: settings.lang, currency, userName: name, firstAccountName: demo ? '' : acc });
-      if (demo) {
-        await seedDemo(db, settings.lang);
-        const first = await db.accounts.toCollection().first();
-        if (first) await updateSettings(db, { defaultAccountId: first.id });
-      }
+      if (demo) await seedDemo(db, settings.lang);
     } catch (e) {
       errorToast(e);
     } finally {

@@ -22,6 +22,7 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
 <table>
   <tr>
     <td><img src="docs/screenshots/mobile-en-light-dashboard.png" width="230" alt="Mobile dashboard"></td>
+    <td><img src="docs/screenshots/mobile-en-light-accounts.png" width="230" alt="Cards tab with drag-and-drop order"></td>
     <td><img src="docs/screenshots/mobile-fa-dark-dashboard.png" width="230" alt="Mobile dashboard, Persian dark"></td>
     <td><img src="docs/screenshots/mobile-fa-dark-calendar.png" width="230" alt="Jalali calendar"></td>
   </tr>
@@ -31,7 +32,7 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
 
 ## ✨ Features
 
-- 💳 **Accounts & cards** – balances are always derived from history; no operation may leave an account negative.
+- 💳 **Cards tab** – all cards/accounts with balances; drag-and-drop (or arrow buttons) to set the order used everywhere, a default card preselected for new expenses and income, archive. Balances are always derived from history; no operation may leave an account negative.
 - 🔁 **Income, expenses, transfers** – search, filters (type, account, category, Jalali date range), Persian/Arabic/Latin digits.
 - 📊 **Budgets** – weekly, monthly (Jalali month) or custom periods with near-limit and over-limit alerts, rollover.
 - ⏰ **Recurring transactions** – daily/weekly/monthly/yearly/every N days, auto or confirm; idempotent catch-up after the app was closed.
@@ -40,6 +41,7 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
 - 📈 **Reports** – cash flow, categories, balance trend, month/year comparison; **CSV**, **XLSX** and **PDF** export.
 - 💾 **Backups** – Zod-validated JSON, AES-256-GCM encrypted backups, automatic restore points.
 - 🔄 **Optional multi-device sync** with a sync code / QR, **end-to-end encrypted**.
+- ⬆️ **In-place updates** – a new version installs over the old one and keeps all data (same Android signing key, increasing versionCode, checked in CI; Windows installer upgrades in place). Optional *Check for updates* on the About page talks only to the GitHub API.
 - 🎨 Persian & English (RTL/LTR), Toman/Rial with explicit conversion, dark/light themes, PIN/password lock.
 
 ## ⬇️ Download
@@ -51,6 +53,7 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
 | 🪟 **Windows** portable | [**Taraz-Portable.exe**](https://github.com/Mhmdsphr1234/taraz/releases/latest/download/Taraz-Portable.exe) | No installation |
 | 🌐 **Web / PWA** | [**taraz.lmnop.dpdns.org**](https://taraz.lmnop.dpdns.org) | Open in Chrome/Edge → *Install app* |
 
+**Updating:** install the new file over the current app (no uninstall, no backup/restore needed – data stays). The web app updates itself and shows *Reload*.
 These links always point to the latest release. Every release also has versioned files (`Taraz-X.Y.Z.apk`, …) and `SHA256SUMS.txt`.
 The Windows builds are not code-signed (SmartScreen: *More info → Run anyway*). Android APKs are signed with the Taraz release key
 (certificate SHA-256 `B6:14:C1:7C:78:DA:AD:9C:C4:31:C2:0A:B8:4E:1C:C4:CE:2D:1F:6F:30:1B:69:6A:66:64:FD:57:62:CD:A6:8E`).

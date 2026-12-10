@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeftRight, BarChart3, CalendarDays, CloudUpload, Home, Info, LayoutGrid, Plus, RefreshCw, Repeat, Settings, Tags, Target, Wallet, CalendarRange
+  ArrowLeftRight, BarChart3, CreditCard, CalendarDays, CloudUpload, Home, Info, LayoutGrid, Plus, RefreshCw, Repeat, Settings, Tags, Target, CalendarRange
 } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import type { Page } from '../hooks/route';
@@ -11,7 +11,7 @@ import { updateSettings, APP_VERSION } from '../db/repo';
 
 export const NAV: Array<{ page: Page; key: I18nKey; icon: typeof Home }> = [
   { page: 'dashboard', key: 'nav_dashboard', icon: Home },
-  { page: 'accounts', key: 'nav_accounts', icon: Wallet },
+  { page: 'accounts', key: 'nav_accounts', icon: CreditCard },
   { page: 'transactions', key: 'nav_transactions', icon: ArrowLeftRight },
   { page: 'budgets', key: 'nav_budgets', icon: CalendarRange },
   { page: 'goals', key: 'nav_goals', icon: Target },
@@ -25,7 +25,8 @@ export const NAV: Array<{ page: Page; key: I18nKey; icon: typeof Home }> = [
   { page: 'about', key: 'nav_about', icon: Info }
 ];
 
-const MOBILE: Page[] = ['dashboard', 'transactions', 'reports'];
+// bottom tab bar on phones: 4 tabs + «more» (Cards tab added in 1.3.0)
+export const MOBILE: Page[] = ['dashboard', 'accounts', 'transactions', 'reports'];
 
 export function isDarkTheme(theme: 'light' | 'dark' | 'system'): boolean {
   return theme === 'dark' || (theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);

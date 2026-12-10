@@ -86,7 +86,7 @@ export async function seedDemo(db: TarazDB, lang: Lang, opts: { today?: string; 
   const bank = mk({ name: L.bank, type: 'bank', openingBalance: 25_000_000 * k, color: '#2ee59d' });
   const cash = mk({ name: L.cash, type: 'cash', openingBalance: 1_500_000 * k, color: '#ffb82e' });
   const sav = mk({ name: L.savings, type: 'savings', openingBalance: 15_000_000 * k, color: '#4f7cff' });
-  const accounts = [card, bank, cash, sav];
+  const accounts = [card, bank, cash, sav].map((a, order) => ({ ...a, order }));
   const bal = new Map(accounts.map((a) => [a.id, a.openingBalance]));
   const cat = (key: string) => defaultCategoryId(key);
   const txns: Txn[] = [];

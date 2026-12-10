@@ -12,6 +12,8 @@ import { syncNow } from './services/sync';
 import { initPwa } from './services/pwa';
 import { initNativeBack, setNativeTheme } from './services/native';
 import { isDarkTheme } from './components/Shell';
+import { checkForUpdate, currentPlatform, dailyCheckDue } from './services/updates';
+import { APP_VERSION, updateSettings } from './db/repo';
 
 const Accounts = lazy(() => import('./pages/Accounts'));
 const Transactions = lazy(() => import('./pages/Transactions'));
@@ -117,17 +119,40 @@ function useBackgroundJobs(active: boolean) {
   }, [active, t, toast, digits]);
 }
 
+/** Optional once-a-day check for a new release (Android/Windows only, off by default, GitHub API only). */
+function useDailyUpdateCheck(active: boolean, onNewer: (v: string) => void) {
+  const { settings } = useApp();
+  const enabled = settings.updateCheckDaily;
+  const last = settings.lastUpdateCheck;
+  const lang = settings.lang;
+  useEffect(() => {
+    if (!active || currentPlatform() === 'web') return;
+    const run = async () => {
+      if (!dailyCheckDue(enabled, last) || !navigator.onLine) return;
+      await updateSettings(db, { lastUpdateCheck: Date.now() });
+      try {
+        const r = await checkForUpdate(APP_VERSION, lang);
+        if (r.newer) onNewer(r.latest);
+      } catch { /* offline or GitHub unreachable: try again tomorrow */ }
+    };
+    const id = window.setTimeout(run, 8000);
+    return () => window.clearTimeout(id);
+  }, [active, enabled, last, lang, onNewer]);
+}
+
 function Root() {
   const app = useApp();
   const { ready, currency, settings, txnForm, t } = app;
   const [unlocked, setUnlocked] = useState(false);
   const [update, setUpdate] = useState<null | (() => void)>(null);
   const [storage, setStorage] = useState<string>('');
+  const [newVersion, setNewVersion] = useState('');
   useDocumentSettings();
   useEffect(() => { requestPersistence().then(setStorage); }, []);
   useEffect(() => { initPwa((reload) => setUpdate(() => reload)); void initNativeBack(); }, []);
   const locked = settings.lockEnabled && !unlocked;
   useBackgroundJobs(ready && !!currency && settings.onboarded && !locked);
+  useDailyUpdateCheck(ready && !!currency && settings.onboarded && !locked, setNewVersion);
   useEffect(() => {
     if (!settings.lockEnabled || !settings.lockOnHide) return;
     let hiddenAt = 0;
@@ -165,6 +190,13 @@ function Root() {
         <div className="toast no-print" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           {t('update_ready')}
           <button type="button" className="btn btn-sm btn-primary" onClick={update}>{t('reload')}</button>
+        </div>
+      )}
+      {newVersion && !update && (
+        <div className="toast no-print" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          {t('update_new_banner', { v: app.digits(newVersion) })}
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => { setNewVersion(''); app.navigate('about'); }}>{t('update_view')}</button>
+          <button type="button" className="btn btn-sm" onClick={() => setNewVersion('')} aria-label={t('cancel')}>✕</button>
         </div>
       )}
       <Hosts />

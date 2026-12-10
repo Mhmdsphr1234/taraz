@@ -2,7 +2,7 @@
 
 ## 1. Local database (browser, IndexedDB via Dexie)
 
-Database name: `taraz`. Defined in `src/db/db.ts`. Current schema version: **1**.
+Database name: `taraz`. Defined in `src/db/db.ts`. Current schema version: **2** (v1 = app ≤ 1.2.0, v2 = app 1.3.0).
 
 All money fields are **integers** in the single app currency (`profile.currency`: `toman` | `rial`).
 All dates are ISO `YYYY-MM-DD` (Gregorian) strings; Jalali is only a display/input format.
@@ -12,7 +12,7 @@ All dates are ISO `YYYY-MM-DD` (Gregorian) strings; Jalali is only a display/inp
 | table | key fields | notes |
 |---|---|---|
 | `profile` | `id='profile'`, `currency` | one row; the app currency |
-| `accounts` | `name, type, openingBalance, description, color, icon, createdAt, archived` | **no balance column** – balances are derived |
+| `accounts` | `name, type, openingBalance, description, color, icon, createdAt, archived, order` | **no balance column** – balances are derived. `order` (v2, optional in backups) = position in the Cards tab; records without it sort after ordered ones by `createdAt`, name, id |
 | `categories` | `kind (income/expense), key, name, color, icon, isDefault, order` | default categories have deterministic UUIDs (`uuidv5-like("category:<key>")`) so two devices never duplicate them |
 | `transactions` | `type, amount, fromAccountId, toAccountId, categoryId, description, note, tags[], date, createdAt, recurringId` | income uses `toAccountId`, expense uses `fromAccountId`, transfer uses both and has no category |
 | `budgets` | `name, amount, categoryIds[], period (weekly/monthly/custom), startDate, endDate, rollover` | |
@@ -51,7 +51,15 @@ this.version(2).stores({ transactions: 'id, date, type, fromAccountId, toAccount
   .upgrade(async (tx) => { /* transform records */ });
 ```
 
-The backup file format has its own `schemaVersion` (currently 1, validated with Zod in `src/lib/backupSchema.ts`).
+History:
+
+* **v2 (app 1.3.0)** – additive: index `order` on `accounts`; the upgrade gives every account an order (the card that was the
+  default first, then by creation date), clears `settings.defaultAccountId` (the default then follows the order), and does not touch
+  `updatedAt`/`version` or queue sync ops (two devices upgrading never conflict). Covered by `tests/accounts-order.test.ts`
+  (a real v1 database is created, filled and upgraded).
+
+The backup file format has its own `schemaVersion` (still 1, validated with Zod in `src/lib/backupSchema.ts`): `accounts[].order` is optional, so
+backups from 1.2.0 and older import fine (cards get an order on import), and 1.2.0 can still import a 1.3.0 backup (it ignores `order`).
 Old prototype exports (`finance.html`) are converted automatically on import.
 
 ## 2. Sync server database (SQLite, `server/`)

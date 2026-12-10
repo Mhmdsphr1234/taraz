@@ -25,6 +25,8 @@ export interface Account extends SyncMeta {
   icon: string;
   createdAt: string; // ISO date YYYY-MM-DD
   archived: 0 | 1;
+  /** position in the user's card list (0 = top). Added in DB v2 / app 1.3.0; absent on older records. */
+  order?: number;
 }
 
 export interface Category extends SyncMeta {
@@ -130,6 +132,9 @@ export interface Settings {
   lockOnHide: boolean;
   onboarded: boolean;
   deviceId: string;
+  /** once-a-day silent check of GitHub for a newer release (Android/Windows apps only) */
+  updateCheckDaily: boolean;
+  lastUpdateCheck: number;
 }
 
 export interface SyncSettings {

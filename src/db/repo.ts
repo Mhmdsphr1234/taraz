@@ -8,6 +8,7 @@ import { accountInUse, checkNoNegative, computeBalances, validateDelete, validat
 import { checkConversion, convertValue, isValidAmount, type ConversionDirection } from '../lib/money';
 import { isValidIso, todayIso } from '../lib/dates';
 import { uuid } from '../lib/uuid';
+import { fillMissingOrder, initialOrder, orderChanges, sortAccounts } from '../lib/accounts';
 import {
   BACKUP_FORMAT,
   defaultCategories,
@@ -66,7 +67,9 @@ export const DEFAULT_SETTINGS: Settings = {
   lockKind: 'pin',
   lockOnHide: false,
   onboarded: false,
-  deviceId: ''
+  deviceId: '',
+  updateCheckDaily: false,
+  lastUpdateCheck: 0
 };
 
 export const DEFAULT_SYNC: SyncSettings = { enabled: false, url: '', code: '', cursor: 0, lastSyncAt: 0, auto: true };
@@ -172,11 +175,9 @@ export async function completeSetup(db: TarazDB, input: SetupInput): Promise<voi
     for (const c of defaultCategories(now)) {
       if (!(await db.categories.get(c.id))) await putRecord(db, 'categories', c);
     }
-    let defaultAccountId = '';
     if (input.firstAccountName?.trim()) {
-      const a = newAccount({ name: input.firstAccountName.trim(), type: 'card' });
-      await putRecord(db, 'accounts', a);
-      defaultAccountId = a.id;
+      const count = await db.accounts.filter((x) => !x.deleted).count();
+      await putRecord(db, 'accounts', newAccount({ name: input.firstAccountName.trim(), type: 'card', order: count }));
     }
     const s = await getSettings(db);
     await db.meta.put({
@@ -187,7 +188,8 @@ export async function completeSetup(db: TarazDB, input: SetupInput): Promise<voi
         userName: input.userName.trim(),
         onboarded: true,
         deviceId: s.deviceId || uuid(),
-        defaultAccountId,
+        // '' = new transactions start on the first card of the Cards list (the user's order)
+        defaultAccountId: '',
         defaultExpenseCategoryId: defaultCategories(now).find((c) => c.key === 'food')!.id,
         defaultIncomeCategoryId: defaultCategories(now).find((c) => c.key === 'salary')!.id
       }
@@ -223,10 +225,42 @@ export async function saveAccount(db: TarazDB, input: Partial<Account> & { name:
       const ctx = await ledgerCtx(db);
       const chk = checkNoNegative(ctx.accounts, ctx.txns, [], [], { accountId: existing.id, openingBalance: input.openingBalance });
       if (!chk.ok) throw new AppError('err_insufficient', { a: existing.name });
-      return putRecord(db, 'accounts', { ...existing, ...input, name: input.name.trim(), id: existing.id, version: existing.version, deleted: 0 });
+      // the position only changes through reorderAccounts (a form opened before a drag must not undo it)
+      return putRecord(db, 'accounts', { ...existing, ...input, name: input.name.trim(), id: existing.id, version: existing.version, deleted: 0, order: existing.order });
     }
-    return putRecord(db, 'accounts', newAccount({ ...input, name: input.name.trim() }));
+    // a new card goes to the end of the user's list
+    const all = live(await db.accounts.toArray());
+    const order = all.reduce((m, a) => (typeof a.order === 'number' ? Math.max(m, a.order) : m), all.length - 1) + 1;
+    return putRecord(db, 'accounts', newAccount({ ...input, name: input.name.trim(), order }));
   });
+}
+
+/**
+ * Save the user's card order (ids top to bottom, as shown in the Cards tab). Ids not in the list keep
+ * their relative order after the listed ones. Only accounts whose position changes are written (and synced).
+ */
+export async function reorderAccounts(db: TarazDB, ids: string[]): Promise<void> {
+  await db.transaction('rw', WRITE_TABLES, async () => {
+    const all = sortAccounts(live(await db.accounts.toArray()));
+    const known = new Set(all.map((a) => a.id));
+    const seen = new Set<string>();
+    const listed = ids.filter((id) => known.has(id) && !seen.has(id) && seen.add(id));
+    const full = [...listed, ...all.filter((a) => !seen.has(a.id)).map((a) => a.id)];
+    for (const ch of orderChanges(all, full)) {
+      const a = all.find((x) => x.id === ch.id)!;
+      await putRecord(db, 'accounts', { ...a, order: ch.order });
+    }
+  });
+}
+
+/** Pin a card as the default for new transactions ('' = follow the card order: the top card). */
+export async function setDefaultAccount(db: TarazDB, id: string): Promise<void> {
+  if (id) {
+    const a = await db.accounts.get(id);
+    if (!a || a.deleted) throw new AppError('err_account_missing');
+    if (a.archived) throw new AppError('err_generic');
+  }
+  await updateSettings(db, { defaultAccountId: id });
 }
 
 export async function setAccountArchived(db: TarazDB, id: string, archived: boolean): Promise<void> {
@@ -235,6 +269,11 @@ export async function setAccountArchived(db: TarazDB, id: string, archived: bool
     if (!a || a.deleted) throw new AppError('err_account_missing');
     await putRecord(db, 'accounts', { ...a, archived: archived ? 1 : 0 });
   });
+  // an archived card can't stay the pinned default
+  if (archived) {
+    const s = await getSettings(db);
+    if (s.defaultAccountId === id) await updateSettings(db, { defaultAccountId: '' });
+  }
 }
 
 /** Delete only if never used; otherwise the caller must archive. */
@@ -623,7 +662,7 @@ export async function convertCurrency(db: TarazDB, dir: ConversionDirection): Pr
 
 // ---------------- backup / restore ----------------
 
-const EXPORTED_SETTINGS: Array<keyof Settings> = ['lang', 'theme', 'accent', 'userName', 'digits', 'dateStyle', 'defaultAccountId', 'defaultExpenseCategoryId', 'defaultIncomeCategoryId', 'autoBackup'];
+const EXPORTED_SETTINGS: Array<keyof Settings> = ['lang', 'theme', 'accent', 'userName', 'digits', 'dateStyle', 'defaultAccountId', 'defaultExpenseCategoryId', 'defaultIncomeCategoryId', 'autoBackup', 'updateCheckDaily'];
 
 export async function exportBackup(db: TarazDB): Promise<BackupFile> {
   return db.transaction('r', [...SYNC_TABLES, 'meta'], async () => {
@@ -658,13 +697,23 @@ export async function importBackup(db: TarazDB, raw: unknown, opts: { restorePoi
     await db.conflicts.clear();
     await db.profile.put(b.profile);
     await queueOp(db, 'profile', b.profile);
-    for (const t of Object.keys(b.data) as Array<keyof BackupData>) {
-      const rows = b.data[t] as SyncMeta[];
+    // Backups made before 1.3.0 have no card order: the default card of that time goes first (as the
+    // database upgrade does), then by creation date; "default card" then follows the order again.
+    const importedSettings = { ...((b.settings ?? {}) as Partial<Settings>) };
+    let accounts = b.data.accounts;
+    if (accounts.length && accounts.every((x) => typeof x.order !== 'number')) {
+      const order = initialOrder(accounts, String(importedSettings.defaultAccountId ?? ''));
+      accounts = accounts.map((x) => ({ ...x, order: order.get(x.id) ?? 0 }));
+      importedSettings.defaultAccountId = '';
+    } else accounts = fillMissingOrder(accounts);
+    const data = { ...b.data, accounts };
+    for (const t of Object.keys(data) as Array<keyof BackupData>) {
+      const rows = data[t] as SyncMeta[];
       await db.table(t).bulkPut(rows);
       for (const r of rows) await queueOp(db, t as SyncTable, r);
     }
     const s = await getSettings(db);
-    const imported = (b.settings ?? {}) as Partial<Settings>;
+    const imported = importedSettings;
     const merged: Settings = { ...s, onboarded: true, deviceId: s.deviceId || uuid() };
     for (const k of EXPORTED_SETTINGS) if (k in imported) (merged as unknown as Record<string, unknown>)[k] = imported[k];
     await db.meta.put({ key: 'settings', value: merged });

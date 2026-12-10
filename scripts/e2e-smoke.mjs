@@ -34,11 +34,11 @@ ok('setup creates dashboard', true);
 
 // set opening balance of the first account
 await page.goto(B + '#/accounts');
-await btn('ویرایش').first().click();
+await page.locator('.card-row button[title="ویرایش"]').first().click();
 await sheet.locator('input').nth(1).fill('۱۰۰۰۰۰۰');
 await sheet.locator('button', { hasText: 'ذخیره' }).click();
 await page.waitForTimeout(300);
-ok('opening balance shows 1,000,000', (await page.locator('.card').first().innerText()).includes('۱٬۰۰۰٬۰۰۰'));
+ok('opening balance shows 1,000,000', (await page.locator('.card-row').first().innerText()).includes('۱٬۰۰۰٬۰۰۰'));
 
 // second account for transfers
 await btn('حساب جدید').click();
@@ -81,9 +81,9 @@ await sheet.locator('button', { hasText: 'ذخیره' }).click();
 await page.waitForTimeout(400);
 await page.goto(B + '#/accounts');
 await page.waitForTimeout(300);
-const accText = await page.locator('.grid-auto').innerText();
+const accText = await page.locator('.cards-list').innerText();
 ok('balances after expense+transfer: 650,000 and 100,000', accText.includes('۶۵۰٬۰۰۰') && accText.includes('۱۰۰٬۰۰۰'));
-ok('used account delete button disabled', await page.locator('.grid-auto .card').first().locator('button', { hasText: 'حذف' }).isDisabled());
+ok('used account: no delete button (archive only)', (await page.locator('.card-row').first().locator('button[title="حذف"]').count()) === 0 && (await page.locator('.card-row').first().locator('button[title^="بایگانی"]').count()) === 1);
 
 // dashboard total balance unaffected by transfer
 await page.goto(B + '#/dashboard');
