@@ -52,7 +52,7 @@ export default function Settings() {
           </Field>
           <Field label={t('default_account')}>
             <select className="select" value={settings.defaultAccountId} onChange={(e) => set({ defaultAccountId: e.target.value })}>
-              <option value="">—</option>
+              <option value="">{t('default_account_first')}</option>
               {data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </Field>
@@ -98,6 +98,11 @@ export default function Settings() {
               <button type="button" className="btn btn-sm" onClick={() => navigate('backup')}><CloudUpload size={15} />{t('nav_backup')}</button>
               <button type="button" className="btn btn-sm" onClick={() => navigate('sync')}><RefreshCw size={15} />{t('nav_sync')}</button>
             </div>
+          </Card>
+          <Card>
+            <CardHeader icon={<RefreshCw size={19} />} title={t('updates')} />
+            <p className="muted text-[13px] leading-6">{t('update_privacy')}</p>
+            <button type="button" className="btn" onClick={() => navigate('about')}><RefreshCw size={16} />{t('check_updates')}</button>
           </Card>
           <Card>
             <CardHeader title={t('data_management')} />

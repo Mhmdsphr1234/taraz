@@ -6,6 +6,7 @@ import { deleteTxn, saveTxn } from '../db/repo';
 import { AccountSelect, AmountInput, CategoryChips, DateInput, parseAmount } from './inputs';
 import { Field, Modal, Money, Segmented } from './ui';
 import { useTxnLabel } from './TxnRow';
+import { pickTransferPair } from '../lib/accounts';
 import type { Txn, TxType } from '../lib/types';
 import type { I18nKey } from '../lib/i18n';
 
@@ -14,12 +15,13 @@ export function TxnForm() {
   const base = txnForm?.edit ?? txnForm?.duplicate;
   const editing = !!txnForm?.edit;
   const active = data.accounts.filter((a) => !a.archived);
-  const firstAcc = active.find((a) => a.id === settings.defaultAccountId)?.id ?? active[0]?.id ?? '';
+  // new expense/income: the pinned default card, else the top card of the Cards list; transfer: the first two
+  const [firstAcc, secondAcc] = pickTransferPair(data.accounts, settings.defaultAccountId);
   const defCat = (k: TxType) => (k === 'income' ? settings.defaultIncomeCategoryId : settings.defaultExpenseCategoryId);
   const [type, setType] = useState<TxType>(base?.type ?? txnForm?.type ?? 'expense');
   const [amount, setAmount] = useState(base ? num(base.amount) : '');
   const [from, setFrom] = useState(base?.fromAccountId || firstAcc);
-  const [to, setTo] = useState(base?.toAccountId || (type === 'transfer' ? active.find((a) => a.id !== firstAcc)?.id ?? '' : firstAcc));
+  const [to, setTo] = useState(base?.toAccountId || (type === 'transfer' ? secondAcc : firstAcc));
   const [cat, setCat] = useState(base?.categoryId || defCat(base?.type ?? txnForm?.type ?? 'expense'));
   const [date, setDate] = useState<string | null>(editing ? base!.date : txnForm?.date ?? today);
   const [desc, setDesc] = useState(base?.description ?? '');

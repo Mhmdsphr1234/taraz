@@ -115,7 +115,9 @@ if (!app.requestSingleInstanceLock()) {
     win.on('close', saveState);
     win.on('closed', () => { win = null; });
 
-    win.loadURL('app://taraz/index.html');
+    // Same origin (app://taraz) for the installed and the portable exe, so both keep using the same IndexedDB.
+    // ?portable=1 only tells the update screen which download to suggest first.
+    win.loadURL('app://taraz/index.html' + (process.env.PORTABLE_EXECUTABLE_DIR ? '?portable=1' : ''));
   }
 
   // Only what the app uses may be granted, and only to the bundled app: camera (QR scan on the sync page),

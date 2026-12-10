@@ -111,6 +111,47 @@ jobs:
           mkdir -p out
           cp "$APK" "out/Taraz-${VERSION}.apk"
           ls -la out
+      # Updates must install over the installed app (no uninstall, no backup/restore): Android only allows that
+      # when the package name and signing certificate are identical and the versionCode is strictly higher.
+      # Compare the new APK with the APK of the previous release and fail the release otherwise.
+      - name: Compare with the previous release (in-place update)
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+          TAG: ${{ needs.guard.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          badge() { "$BT/aapt2" dump badging "$1" | head -1; }
+          field() { sed -n "s/.* $2='\([^']*\)'.*/\1/p" <<< "$1"; }
+          certs() { "$BT/apksigner" verify --print-certs "$1" | grep -i 'SHA-256 digest' | awk '{print tolower($NF)}' | sort -u | tr '\n' ' '; }
+          NEW=out/Taraz-${VERSION}.apk
+          NB=$(badge "$NEW")
+          NEW_PKG=$(field "$NB" name); NEW_CODE=$(field "$NB" versionCode); NEW_NAME=$(field "$NB" versionName)
+          IFS=. read -r MA MI PA <<< "${VERSION%%-*}"
+          EXPECTED=$((MA * 10000 + MI * 100 + PA))
+          echo "new: $NEW_PKG versionCode=$NEW_CODE versionName=$NEW_NAME (expected versionCode $EXPECTED)"
+          [ "$NEW_PKG" = "ir.taraz.app" ] || { echo "::error::package name changed: $NEW_PKG"; exit 1; }
+          [ "$NEW_NAME" = "$VERSION" ] || { echo "::error::versionName $NEW_NAME != $VERSION"; exit 1; }
+          [ "$NEW_CODE" = "$EXPECTED" ] || { echo "::error::versionCode $NEW_CODE != $EXPECTED"; exit 1; }
+          # previous release = the highest published stable version below this one
+          TAGS=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases?per_page=50" \
+            | jq -r '.[] | select(.draft == false and .prerelease == false) | .tag_name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          PREV_TAG=$( (echo "$TAGS"; echo "$TAG") | grep . | sort -uV | grep -B1 -x "$TAG" | head -1)
+          if [ -z "$PREV_TAG" ] || [ "$PREV_TAG" = "$TAG" ]; then echo "::warning::no previous release to compare with"; exit 0; fi
+          PREV_VER=${PREV_TAG#v}
+          curl -fsSL -o prev.apk "https://github.com/${GITHUB_REPOSITORY}/releases/download/${PREV_TAG}/Taraz-${PREV_VER}.apk"
+          PB=$(badge prev.apk)
+          PREV_PKG=$(field "$PB" name); PREV_CODE=$(field "$PB" versionCode)
+          NEW_CERTS=$(certs "$NEW"); PREV_CERTS=$(certs prev.apk)
+          echo "previous release $PREV_TAG: $PREV_PKG versionCode=$PREV_CODE certs=$PREV_CERTS"
+          echo "this release     $TAG: $NEW_PKG versionCode=$NEW_CODE certs=$NEW_CERTS"
+          [ "$PREV_PKG" = "$NEW_PKG" ] || { echo "::error::package name differs from $PREV_TAG"; exit 1; }
+          [ "$PREV_CERTS" = "$NEW_CERTS" ] || { echo "::error::signing certificate differs from $PREV_TAG - the update would not install over the app"; exit 1; }
+          [ "$NEW_CODE" -gt "$PREV_CODE" ] || { echo "::error::versionCode $NEW_CODE is not higher than $PREV_CODE ($PREV_TAG)"; exit 1; }
+          echo "OK: $PREV_TAG -> $TAG installs in place (same package + certificate, versionCode $PREV_CODE -> $NEW_CODE)"
+          rm -f prev.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android

@@ -7,6 +7,7 @@ import { AppError, DEFAULT_SETTINGS, DEFAULT_SYNC, getSettings, getSyncSettings 
 import { DEFAULT_CATEGORIES } from '../lib/defaults';
 import { translate, type I18nKey } from '../lib/i18n';
 import { computeBalances } from '../lib/ledger';
+import { sortAccounts } from '../lib/accounts';
 import { fmtDigits, formatCompact, formatNumber, unitName, type NumFmt } from '../lib/money';
 import { formatDate } from '../lib/format';
 import { calOf, todayIso, weekStartOf } from '../lib/dates';
@@ -106,7 +107,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const data: Data = useMemo(
     () => ({
-      accounts: live(accounts),
+      // the user's card order (Cards tab) everywhere: pickers, dashboard, reports, exports
+      accounts: sortAccounts(live(accounts)),
       categories: live(categories).sort((a, b) => a.order - b.order),
       txns: live(txns),
       budgets: live(budgets),

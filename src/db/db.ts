@@ -1,6 +1,7 @@
 // IndexedDB schema (Dexie). See docs/DATABASE.md for the full schema and migration policy.
 import Dexie, { type Table } from 'dexie';
 import { isNativeApp } from '../services/native';
+import { initialOrder } from '../lib/accounts';
 import type {
   Account,
   BackupPoint,
@@ -41,7 +42,7 @@ export class TarazDB extends Dexie {
   constructor(name = 'taraz') {
     super(name);
     // Migration v1 – initial schema. Only indexed fields are listed; records may hold more fields.
-    // To change the schema later, ADD this.version(2).stores({...}).upgrade(tx => ...) below; never edit v1.
+    // To change the schema, ADD a new this.version(n).stores({...}).upgrade(tx => ...) block below; never edit an existing one.
     this.version(1).stores({
       profile: 'id',
       accounts: 'id, deleted, archived',
@@ -58,6 +59,25 @@ export class TarazDB extends Dexie {
       syncLog: '++id, at',
       backups: 'id, createdAt'
     });
+    // Migration v2 (app 1.3.0) – additive only: accounts get an `order` field (user's card order, indexed).
+    // Existing records and every other table stay untouched. Accounts receive an initial order: the card
+    // that was the default so far first, then by creation date. The migration does not bump updatedAt
+    // or queue sync ops, so two devices upgrading at the same time never create sync conflicts.
+    this.version(2)
+      .stores({ accounts: 'id, deleted, archived, order' })
+      .upgrade(async (tx) => {
+        const meta = await tx.table('meta').get('settings');
+        const settings = (meta?.value ?? {}) as { defaultAccountId?: string };
+        const accounts = (await tx.table('accounts').toArray()) as Account[];
+        const order = initialOrder(accounts, settings.defaultAccountId ?? '');
+        await tx.table('accounts').toCollection().modify((a: Account) => {
+          if (typeof a.order !== 'number') a.order = order.get(a.id) ?? 0;
+        });
+        // the old default is now the top card; "default" now simply follows the card order until the user pins one
+        if (meta && settings.defaultAccountId) {
+          await tx.table('meta').put({ key: 'settings', value: { ...(meta.value as object), defaultAccountId: '' } });
+        }
+      });
   }
 }
 

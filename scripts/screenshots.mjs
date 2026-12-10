@@ -99,7 +99,7 @@ async function scenario({ id, width, height, lang, theme, name }) {
     await page.goto(BASE + '#/' + p);
     await page.waitForTimeout(450);
     results[p] = await overflow(page);
-    if (['transactions', 'reports', 'calendar', 'goals', 'budgets'].includes(p)) await page.screenshot({ path: `${OUT}${id}-${p}.png` });
+    if (['accounts', 'transactions', 'reports', 'calendar', 'goals', 'budgets'].includes(p)) await page.screenshot({ path: `${OUT}${id}-${p}.png` });
   }
   // the add-transaction sheet
   await page.goto(BASE + '#/dashboard');
@@ -114,11 +114,14 @@ async function scenario({ id, width, height, lang, theme, name }) {
   await browser.close();
 }
 
-await scenario({ id: 'desktop-fa-dark', width: 1440, height: 900, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
-await scenario({ id: 'mobile-fa-dark', width: 360, height: 780, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
-await scenario({ id: 'mobile-en-light', width: 360, height: 780, lang: 'en', theme: 'light', name: 'Sepehr' });
-await scenario({ id: 'desktop-en-light', width: 1440, height: 900, lang: 'en', theme: 'light', name: 'Sepehr' });
-await writeFile(`${OUT}report.json`, JSON.stringify(report, null, 2));
+// ONLY=mobile-fa-dark node scripts/screenshots.mjs  -> run one scenario
+const ONLY = process.env.ONLY;
+const run = (o) => (!ONLY || ONLY === o.id ? scenario(o) : Promise.resolve());
+await run({ id: 'desktop-fa-dark', width: 1440, height: 900, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
+await run({ id: 'mobile-fa-dark', width: 360, height: 780, lang: 'fa', theme: 'dark', name: 'محمدسپهر' });
+await run({ id: 'mobile-en-light', width: 360, height: 780, lang: 'en', theme: 'light', name: 'Sepehr' });
+await run({ id: 'desktop-en-light', width: 1440, height: 900, lang: 'en', theme: 'light', name: 'Sepehr' });
+if (!ONLY) await writeFile(`${OUT}report.json`, JSON.stringify(report, null, 2));
 for (const r of report) {
   const bad = Object.entries(r.results).filter(([, v]) => v.docW > v.vw || v.mainOverflow > 0 || v.sheetOverflow > 0 || v.offenders.length);
   console.log(`${r.id}: tx=${r.transactions} seed=${r.seedMs}ms errors=${r.errors.length} overflowPages=${bad.map(([k]) => k).join(',') || 'none'}`);

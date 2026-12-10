@@ -40,7 +40,9 @@ export const AccountSchema = z.object({
   color: str(32),
   icon: str(16),
   createdAt: iso,
-  archived: z.union([z.literal(0), z.literal(1)])
+  archived: z.union([z.literal(0), z.literal(1)]),
+  // card order (app 1.3.0+). Optional: older backups and older devices don't have it; older apps ignore it.
+  order: z.number().int().min(0).max(1_000_000).optional()
 });
 
 export const CategorySchema = z.object({

@@ -8,7 +8,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed · رفع اشکال
+## [1.3.0] - 2026-12-10
+
+### فارسی
+
+**به‌روزرسانی بدون حذف برنامه**
+- از این نسخه به بعد هر به‌روزرسانی **روی نسخه قبلی نصب می‌شود** و همه اطلاعات می‌ماند؛ لازم نیست برنامه را حذف کنید یا پشتیبان بگیرید و بازگردانی کنید.
+- اندروید: هر نسخه با همان کلید امضای رسمی (از 1.1.1) امضا می‌شود و شماره نسخه داخلی (versionCode) خودکار از شماره نسخه ساخته می‌شود و همیشه بالاتر می‌رود (1.2.0 = 10200، 1.3.0 = 10300). سیستم ساخت قبل از انتشار، APK جدید را با APK نسخه قبلی مقایسه می‌کند و اگر کلید یا شماره نسخه درست نباشد، انتشار متوقف می‌شود.
+- ویندوز: نصب‌کننده همان برنامه نصب‌شده را به‌روز می‌کند (همان شناسه و همان پوشه) و اطلاعات در `%APPDATA%\Taraz` می‌ماند؛ حذف برنامه هم اطلاعات را پاک نمی‌کند.
+- وب: نسخه جدید خودش دانلود می‌شود و پیام «نسخه جدید آماده است – بارگذاری مجدد» نشان داده می‌شود؛ اطلاعات دست نمی‌خورد.
+- دکمه جدید **«بررسی نسخه جدید»** در «درباره برنامه» (و میان‌بر در تنظیمات): فقط وقتی بزنید به گیت‌هاب وصل می‌شود، تغییرات نسخه جدید را نشان می‌دهد و لینک دانلود درست (APK برای اندروید، نصب‌کننده یا نسخه بدون نصب برای ویندوز) را در مرورگر باز می‌کند. بررسی خودکار روزی یک بار هم هست که پیش‌فرض خاموش است. هیچ اطلاعاتی از شما فرستاده نمی‌شود.
+
+**تب جدید «کارت‌ها»**
+- نوار پایین صفحه حالا ۵ تب دارد: داشبورد، **کارت‌ها**، تراکنش‌ها، گزارش‌ها، بیشتر (مناسب گوشی‌های کوچک ۳۶۰ پیکسل، فارسی و انگلیسی).
+- در تب کارت‌ها همه کارت‌ها و حساب‌ها با موجودی و جمع کل دیده می‌شوند. ترتیبشان را با **کشیدن** دستگیره (روی گوشی و کامپیوتر) یا با **فلش‌های بالا/پایین** عوض کنید. ویرایش، بایگانی و حذف (فقط برای کارت استفاده‌نشده) هم همین‌جاست.
+- همین ترتیب همه‌جا استفاده می‌شود: انتخاب کارت در فرم تراکنش و انتقال، داشبورد، گزارش‌ها و فیلترها. ترتیب در پشتیبان و همگام‌سازی هم ذخیره می‌شود.
+- فرم **هزینه/درآمد جدید** حالا کارت اول فهرست را از قبل انتخاب می‌کند (یا کارتی که «پیش‌فرض کن» را رویش زده‌اید)، نه یک کارت نامربوط. **انتقال جدید** با دو کارت اول فهرست شروع می‌شود.
+- بعد از به‌روزرسانی، کارتی که تا حالا پیش‌فرض بود اول فهرست قرار می‌گیرد و بقیه به ترتیب تاریخ ساخت؛ پشتیبان‌های قدیمی هم همین‌طور بازگردانی می‌شوند.
+
+**رفع اشکال**
+- وقتی سهمیه روزانه سرور همگام‌سازی تمام شود، پیام روشن «سرور همگام‌سازی موقتاً در دسترس نیست» نشان داده می‌شود؛ اطلاعات روی دستگاه امن می‌ماند.
+- چند اصلاح امنیتی کوچک در سرور شخصی و ابزارهای ساخت (یافته‌های CodeQL و Dependabot).
+
+### English
+
+**Updates install in place**
+- Every update now installs over the previous version and keeps all data – no uninstall, no backup/restore.
+- Android: same release signing key since 1.1.1; `versionCode` is derived from the version (`major*10000 + minor*100 + patch`: 1.2.0 = 10200, 1.3.0 = 10300). The release workflow compares the new APK with the previous release's APK (package name, signing certificate, strictly higher versionCode) and fails otherwise.
+- Windows: the NSIS installer upgrades the installed app in place (same `appId`, per-user install); data lives in `%APPDATA%\Taraz` (version-independent, shared with the portable exe, kept on uninstall); the storage origin `app://taraz` never changes.
+- Web/PWA: the service worker downloads new versions and shows "A new version is ready – Reload"; IndexedDB is untouched.
+- New **Check for updates** on the About page (shortcut in Settings): calls only `api.github.com/repos/Mhmdsphr1234/taraz/releases/latest` when tapped, compares versions, shows the release notes as plain text and opens the stable download link (`Taraz.apk` / `Taraz-Setup.exe` / `Taraz-Portable.exe`) in the external browser. Optional once-a-day check, off by default. No identifiers or data are sent.
+
+**New Cards tab**
+- The bottom bar has 5 tabs: Dashboard, **Cards**, Transactions, Reports, More (fits 360 px phones, both languages, safe-area aware).
+- The Cards tab lists all cards/accounts with balances; reorder by drag-and-drop (touch, mouse, pen – works in the Android WebView and on desktop) or with up/down buttons (keyboard: ↑/↓ on the handle); pin a default card; edit, archive, delete (unused cards only).
+- The order is stored per account (`order`, additive Dexie migration v2), included in backups and sync, and used everywhere accounts are listed (transaction and transfer pickers, dashboard, reports, filters).
+- New expenses/income preselect the pinned default card or the top card; new transfers preselect the first two cards.
+- Upgrade/old backups: the previous default card goes first, the rest by creation date. 1.2.0 backups import fine and 1.2.0 can still import 1.3.0 backups.
+
+**Fixed**
 - Sync server answers `503` with a clear message («سرور همگام‌سازی موقتاً در دسترس نیست…») instead of a Cloudflare error page when its storage quota is exhausted; data stays safe on the device.
 - Self-hosted server reads static files without a check-then-read race; route parameters can no longer target prototype keys; QA script keeps the sync code in a private temp folder (CodeQL findings).
 - Compatible with TypeScript 5.9; removed unsupported Permissions-Policy features (console warnings).
@@ -93,7 +131,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Accounts, income/expense/transfers, categories, budgets, recurring transactions, savings goals, Jalali calendar, reports with CSV/XLSX/PDF export.
 - JSON and encrypted backups, automatic restore points, PIN lock, Toman/Rial, Persian/English, dark and light themes.
 
-[Unreleased]: https://github.com/Mhmdsphr1234/taraz/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Mhmdsphr1234/taraz/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Mhmdsphr1234/taraz/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Mhmdsphr1234/taraz/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/Mhmdsphr1234/taraz/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Mhmdsphr1234/taraz/blob/main/CHANGELOG.md#110---2026-12-09
