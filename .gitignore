@@ -6,7 +6,7 @@ server/dist
 server/data
 *.db
 *.db-*
-screenshots/
+/screenshots/
 .DS_Store
 *.tsbuildinfo
 dist-native
@@ -16,3 +16,4 @@ android-signing/*.properties
 android-signing/*.base64
 android-signing/*.p12
 secrets/
+docs/screenshots/*.json
