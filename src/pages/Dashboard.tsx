@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, History, Moon, PieChart, Search, Settings as SettingsIcon, Sun, Target, Wallet, Bell, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, History, Moon, PieChart, Search, Settings as SettingsIcon, Sun, Target, Wallet, Bell, TriangleAlert, HandCoins } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, CardHeader, Empty, Money, ProgressBar, Segmented } from '../components/ui';
 import { Donut, LineChart } from '../components/charts';
@@ -15,6 +15,7 @@ import { DONUT_PALETTE } from '../lib/defaults';
 import { goalSaved, postRecurringNow, updateSettings } from '../db/repo';
 import { db } from '../db/db';
 import { monthName } from '../lib/dates';
+import { DEBT_REMIND_DAYS, debtRemaining, debtTotals, sortDebts } from '../lib/debts';
 import type { Txn } from '../lib/types';
 
 const FA_GREG = ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
@@ -75,6 +76,10 @@ export default function Dashboard() {
   const featured = [...activeGoals].sort((a, b) => b.ratio - a.ratio)[0] ?? goals[0];
   const due = data.recurring.filter((r) => r.enabled && r.nextDate <= today && (!r.endDate || r.nextDate <= r.endDate));
   const upcoming = data.recurring.filter((r) => r.enabled && r.nextDate > today && r.nextDate <= addDays(today, Math.max(r.remindDays, 0)));
+  // open debts/receivables that are overdue or due within DEBT_REMIND_DAYS (in-app reminders)
+  const soon = addDays(today, DEBT_REMIND_DAYS);
+  const debtDue = sortDebts(data.debts.filter((d) => d.dueDate && d.dueDate <= soon && debtRemaining(d, data.debtPayments) > 0), data.debtPayments);
+  const debtOverdue = debtDue.filter((d) => d.dueDate < today).length;
   const alerts = data.budgets.map((b) => ({ b, s: budgetStatus(b, data.txns, today, { cal, weekStart }) })).filter((x) => x.s.state === 'near' || x.s.state === 'over');
   const dark = isDarkTheme(settings.theme);
   const gp = parts(today, 'gregorian');
@@ -109,7 +114,7 @@ export default function Dashboard() {
           </button>
           <button type="button" className="btn btn-icon relative" aria-label={t('nav_calendar')} title={t('nav_calendar')} onClick={() => navigate('calendar')}>
             <Bell size={19} />
-            {due.length + alerts.length > 0 && <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full" style={{ background: 'var(--exp)' }} />}
+            {due.length + alerts.length + debtOverdue > 0 && <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full" style={{ background: 'var(--exp)' }} />}
           </button>
           <button type="button" className="btn btn-icon" aria-label={t('nav_settings')} title={t('nav_settings')} onClick={() => navigate('settings')}>
             <SettingsIcon size={19} />
@@ -290,11 +295,45 @@ export default function Dashboard() {
               <Money value={r.amount} className="text-[13.5px] font-bold" />
             </div>
           ))}
-          {!alerts.length && !due.length && !upcoming.length && <Empty />}
+          {debtDue.map((d) => (
+            <button type="button" key={d.id} className="flex items-center gap-2 py-2 border-b border-[var(--line)] w-full text-start" onClick={() => navigate('debts', { id: d.id })}>
+              <span className={`badge ${d.dueDate < today ? 'bad' : 'warn'}`}>{d.dueDate < today ? t('overdue') : t(d.kind === 'owe' ? 'debt_owe' : 'debt_owed')}</span>
+              <span className="flex-1 min-w-0 truncate text-[14px]">{d.person}{d.description ? ` · ${d.description}` : ''} · {app.date(d.dueDate)}</span>
+              <Money value={debtRemaining(d, data.debtPayments)} className={`text-[13.5px] font-bold ${d.kind === 'owe' ? 'exp' : 'inc'}`} />
+            </button>
+          ))}
+          {!alerts.length && !due.length && !upcoming.length && !debtDue.length && <Empty />}
         </Card>
       </div>
+      {data.debts.length > 0 && <DebtsCard />}
       {open && <TxnDetails x={open} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+
+function DebtsCard() {
+  const { t, data, today, navigate, digits, lang } = useApp();
+  const s = debtTotals(data.debts, data.debtPayments, today);
+  const fig = (label: string, v: number, cls: string, sign: '' | '+' | '-' = '') => (
+    <div className="min-w-0" style={{ flex: '1 1 120px' }}>
+      <div className="muted text-[12.5px]">{label}</div>
+      <Money value={Math.abs(v)} sign={sign} className={`font-extrabold text-[16px] ${cls}`} />
+    </div>
+  );
+  return (
+    <Card className="mb-4">
+      <CardHeader icon={<HandCoins size={19} />} title={t('nav_debts')}>
+        {s.overdue > 0 && <span className="badge bad">{t('debts_overdue_n', { n: digits(s.overdue) })}</span>}
+        <button type="button" className="link" onClick={() => navigate('debts')}>
+          {t('view_all')} {lang === 'fa' ? <ArrowLeft size={15} /> : <ArrowRight size={15} />}
+        </button>
+      </CardHeader>
+      <div className="flex gap-3 flex-wrap">
+        {fig(t('total_owe'), s.owe, 'exp')}
+        {fig(t('total_owed'), s.owed, 'inc')}
+        {fig(t('debt_net'), s.net, s.net < 0 ? 'exp' : s.net > 0 ? 'inc' : '', s.net > 0 ? '+' : s.net < 0 ? '-' : '')}
+      </div>
+    </Card>
   );
 }
 

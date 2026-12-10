@@ -105,6 +105,37 @@ export interface GoalEntry extends SyncMeta {
   note: string;
 }
 
+/** 'owe' = I owe this person (بدهی), 'owed' = this person owes me (طلب). */
+export type DebtKind = 'owe' | 'owed';
+
+/**
+ * A debt or receivable (DB v3 / app 1.4.0). The remaining amount is ALWAYS derived:
+ * amount − Σ payments. When accountId is set, the money really moved through that account when the
+ * debt was created (lent from it / borrowed into it); that movement changes the account balance but is
+ * never income or expense (like a transfer).
+ */
+export interface Debt extends SyncMeta {
+  kind: DebtKind;
+  person: string; // the other person's name as typed (people list = distinct names)
+  amount: number; // positive integer in the app currency
+  description: string; // what it is for
+  date: string; // ISO date the debt started
+  dueDate: string; // '' = no due date
+  note: string;
+  accountId: string; // '' = record only, no money moved
+  createdAt: number;
+}
+
+/** A partial or full settlement of a debt (I paid back / they paid me back). */
+export interface DebtPayment extends SyncMeta {
+  debtId: string;
+  amount: number;
+  date: string;
+  note: string;
+  accountId: string; // '' = record only; else the account the money moved through
+  createdAt: number;
+}
+
 export interface ImageRec extends SyncMeta {
   dataUrl: string;
 }
@@ -157,7 +188,9 @@ export const SYNC_TABLES = [
   'recurring',
   'goals',
   'goalEntries',
-  'images'
+  'images',
+  'debts',
+  'debtPayments'
 ] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 

@@ -58,6 +58,10 @@ and every 5 minutes while open (if "sync automatically" is on), or with "Sync no
 * **Never overwrite newer data**: an op is accepted only when `baseVersion` equals the current server version,
   or the content hash is identical, or every newer version was written by the same device. Otherwise → `conflict`.
 * Deletes are tombstones, so they sync like any other change.
+* **Table allow-list** (`TABLES`): `profile, accounts, categories, transactions, budgets, recurring, goals, goalEntries, images`,
+  and since 1.4.0 `debts, debtPayments`. An older server answers `rejected` ("bad table") for the new tables, so update a
+  self-hosted server together with the apps. Older apps (1.3.0) skip records of tables they don't know; when they update,
+  DB migration v3 restarts their pull once so those records arrive.
 * Each push batch is one SQLite transaction.
 * **Abuse limits**: payload ≤ 1 500 000 chars per record, ≤ 100 000 records and ≤ 200 M chars per space,
   ≤ 500 ops and ≤ 8 MB per push, 240 requests/min per space, 600 requests/min per IP (Worker, per isolate).

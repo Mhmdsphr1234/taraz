@@ -19,6 +19,7 @@ const Accounts = lazy(() => import('./pages/Accounts'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Budgets = lazy(() => import('./pages/Budgets'));
 const Goals = lazy(() => import('./pages/Goals'));
+const Debts = lazy(() => import('./pages/Debts'));
 const Recurring = lazy(() => import('./pages/Recurring'));
 const Calendar = lazy(() => import('./pages/Calendar'));
 const Reports = lazy(() => import('./pages/Reports'));
@@ -35,6 +36,7 @@ function Page() {
     case 'transactions': return <Transactions />;
     case 'budgets': return <Budgets />;
     case 'goals': return <Goals />;
+    case 'debts': return <Debts />;
     case 'recurring': return <Recurring />;
     case 'calendar': return <Calendar />;
     case 'reports': return <Reports />;

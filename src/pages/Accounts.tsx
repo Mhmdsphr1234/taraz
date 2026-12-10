@@ -200,7 +200,7 @@ function CardRow({ a, onEdit, isDefault, pinned, dragging, dy = 0, rowRef, handl
 }) {
   const { t, data, balances, confirm, toast, errorToast, date } = useApp();
   const b = balances.get(a.id) ?? 0;
-  const used = accountInUse(a.id, data.txns, data.recurring);
+  const used = accountInUse(a.id, data.txns, [...data.recurring, ...data.debtMoves]);
   const icon = ACCOUNT_TYPES.find((x) => x.type === a.type)?.icon;
   const toggleDefault = async () => {
     try { await setDefaultAccount(db, pinned ? '' : a.id); toast(t('saved')); } catch (e) { errorToast(e); }

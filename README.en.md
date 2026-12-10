@@ -6,7 +6,7 @@
 
 **Offline-first personal finance — private, free, Persian-first**
 
-Accounts, income & expenses, budgets, recurring payments and savings goals with a Jalali calendar. Your data never leaves your device unless you turn on end-to-end encrypted sync.
+Accounts, income & expenses, budgets, recurring payments, savings goals and debts/receivables with a Jalali calendar. Your data never leaves your device unless you turn on end-to-end encrypted sync.
 
 [![Latest release](https://img.shields.io/github/v/release/Mhmdsphr1234/taraz?color=7c6cff)](https://github.com/Mhmdsphr1234/taraz/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Mhmdsphr1234/taraz/total?color=2ee59d)](https://github.com/Mhmdsphr1234/taraz/releases)
@@ -26,6 +26,12 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
     <td><img src="docs/screenshots/mobile-fa-dark-dashboard.png" width="230" alt="Mobile dashboard, Persian dark"></td>
     <td><img src="docs/screenshots/mobile-fa-dark-calendar.png" width="230" alt="Jalali calendar"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/mobile-en-light-debts.png" width="230" alt="Debts & receivables: totals I owe, owed to me and net"></td>
+    <td><img src="docs/screenshots/mobile-en-light-debts-people.png" width="230" alt="Per-person summary of debts and receivables"></td>
+    <td><img src="docs/screenshots/mobile-fa-dark-debt-form.png" width="230" alt="New debt with person-name suggestions (Persian)"></td>
+    <td><img src="docs/screenshots/desktop-en-light-debts.png" width="230" alt="Debts & receivables on desktop"></td>
+  </tr>
 </table>
 
 </div>
@@ -37,6 +43,7 @@ Accounts, income & expenses, budgets, recurring payments and savings goals with 
 - 📊 **Budgets** – weekly, monthly (Jalali month) or custom periods with near-limit and over-limit alerts, rollover.
 - ⏰ **Recurring transactions** – daily/weekly/monthly/yearly/every N days, auto or confirm; idempotent catch-up after the app was closed.
 - 🎯 **Savings goals** with images, target dates and progress.
+- 🤝 **Debts & receivables** – record what you owe people and what people owe you (person with name autocomplete, amount, reason, date, optional due date); partial or full settlements with the remaining amount always derived and overpaying rejected; totals (I owe / owed to me / net), per-person summary, overdue highlighting, due-date reminders on the dashboard and in the calendar. Optionally link the card the money moved through: balances change, but it never counts as income or expense.
 - 🗓️ **Jalali financial calendar** – day/week/month views, Saturday week start (Gregorian + Monday in English mode).
 - 📈 **Reports** – cash flow, categories, balance trend, month/year comparison; **CSV**, **XLSX** and **PDF** export.
 - 💾 **Backups** – Zod-validated JSON, AES-256-GCM encrypted backups, automatic restore points.

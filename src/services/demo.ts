@@ -5,8 +5,9 @@ import { getCurrency, putRecord, AppError } from '../db/repo';
 import { defaultCategoryId } from '../lib/backupSchema';
 import { addDays, addMonthsAnchored, todayIso, weekday } from '../lib/dates';
 import { computeBalances } from '../lib/ledger';
+import { debtMoves } from '../lib/debts';
 import { anchorDayOf } from '../lib/recurring';
-import type { Account, Budget, Goal, GoalEntry, Lang, Recurring, Txn } from '../lib/types';
+import type { Account, Budget, Debt, DebtPayment, Goal, GoalEntry, Lang, Recurring, Txn } from '../lib/types';
 import { SYNC_TABLES } from '../lib/types';
 import { uuid } from '../lib/uuid';
 
@@ -28,6 +29,7 @@ const D = {
     transport: ['اسنپ', 'بنزین', 'مترو'], shopping: ['خرید لباس', 'لوازم خانه', 'خرید آنلاین'], bills: 'پرداخت قبض برق و گاز',
     internet: 'پرداخت قبض اینترنت', phone: 'شارژ تلفن همراه', fun: ['سینما', 'اشتراک فیلم', 'بازی'], health: 'داروخانه',
     rent: 'اجاره خانه', gift: 'دریافت از دوست', toSavings: 'انتقال به پس‌انداز', toCash: 'برداشت نقدی',
+    p1: 'علی رضایی', p2: 'مریم احمدی', p3: 'رضا کریمی', d1: 'قرض برای خرید لپ‌تاپ', d2: 'قرض برای اجاره', d3: 'سهم شام دوستانه', d4: 'بلیت کنسرت',
     g1: 'خرید PS5', g2: 'سفر شمال', g3: 'صندوق اضطراری', b1: 'بودجه خوراک', b2: 'سرگرمی', b3: 'رفت‌وآمد هفتگی', electricity: 'قبض برق'
   },
   en: {
@@ -36,6 +38,7 @@ const D = {
     transport: ['Taxi', 'Fuel', 'Metro'], shopping: ['Clothes', 'Home goods', 'Online shopping'], bills: 'Electricity & gas bill',
     internet: 'Internet bill', phone: 'Mobile top-up', fun: ['Cinema', 'Streaming subscription', 'Games'], health: 'Pharmacy',
     rent: 'Rent', gift: 'From a friend', toSavings: 'Move to savings', toCash: 'Cash withdrawal',
+    p1: 'Ali Rezaei', p2: 'Maryam Ahmadi', p3: 'Reza Karimi', d1: 'Loan for a laptop', d2: 'Loan for the rent', d3: 'Share of a dinner', d4: 'Concert ticket',
     g1: 'Buy a PS5', g2: 'Trip to the north', g3: 'Emergency fund', b1: 'Food budget', b2: 'Entertainment', b3: 'Weekly transport', electricity: 'Electricity bill'
   }
 };
@@ -165,7 +168,25 @@ export async function seedDemo(db: TarazDB, lang: Lang, opts: { today?: string; 
     rec({ type: 'transfer', amount: 2_000_000 * k, fromAccountId: card.id, toAccountId: sav.id, description: L.toSavings, nextDate: addDays(today, 12), mode: 'auto' })
   ];
 
+  const debt = (p: Partial<Debt> & Pick<Debt, 'kind' | 'person' | 'amount' | 'description' | 'date'>, i: number): Debt => ({
+    id: uuid(), version: 0, updatedAt: now, deleted: 0, dueDate: '', note: '', accountId: '', createdAt: now + i, ...p, amount: p.amount * k
+  });
+  const debts: Debt[] = [
+    debt({ kind: 'owed', person: L.p1, amount: 3_000_000, description: L.d1, date: addDays(today, -40), dueDate: addDays(today, 10), accountId: sav.id }, 1),
+    debt({ kind: 'owe', person: L.p2, amount: 2_000_000, description: L.d2, date: addDays(today, -25), dueDate: addDays(today, -3), accountId: card.id }, 2),
+    debt({ kind: 'owed', person: L.p3, amount: 450_000, description: L.d3, date: addDays(today, -6), dueDate: addDays(today, 4) }, 3),
+    debt({ kind: 'owe', person: L.p1, amount: 800_000, description: L.d4, date: addDays(today, -60) }, 4)
+  ];
+  const pay = (d: Debt, amount: number, date: string, accountId = ''): DebtPayment => ({
+    id: uuid(), version: 0, updatedAt: now, deleted: 0, debtId: d.id, amount: amount * k, date, note: '', accountId, createdAt: now
+  });
+  const payments = [pay(debts[0], 1_000_000, addDays(today, -10), sav.id), pay(debts[3], 800_000, addDays(today, -30))];
+  const withDebts = computeBalances(accounts, [...txns, ...debtMoves(debts, payments)]);
+  for (const v of withDebts.values()) if (v < 0) throw new AppError('err_generic');
+
   await db.transaction('rw', [...SYNC_TABLES, 'outbox'], async () => {
+    for (const d of debts) await putRecord(db, 'debts', d);
+    for (const p of payments) await putRecord(db, 'debtPayments', p);
     for (const a of accounts) await putRecord(db, 'accounts', a);
     for (const t of txns) await putRecord(db, 'transactions', t);
     if (imageId) await putRecord(db, 'images', { id: imageId, version: 0, updatedAt: now, deleted: 0, dataUrl: goalImg });

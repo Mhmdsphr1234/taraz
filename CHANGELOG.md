@@ -8,6 +8,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-10
+
+### فارسی
+
+**بخش جدید «بدهی و طلب»**
+- هم **بدهی** (پولی که شما به کسی بدهکارید) و هم **طلب** (پولی که کسی به شما بدهکار است) را ثبت کنید: نام شخص، مبلغ، بابت چه چیزی، تاریخ (تقویم شمسی)، تاریخ سررسید (اختیاری) و یادداشت.
+- نام اشخاصی که قبلاً وارد کرده‌اید هنگام تایپ پیشنهاد می‌شود (ی/ي و ک/ك یکی حساب می‌شوند) و در بخش «اشخاص» می‌توانید نام کسی را در همه موارد یک‌جا عوض کنید.
+- **پرداخت یا دریافت قسطی و کامل:** هر بار که بخشی از بدهی را پس دادید یا بخشی از طلب را گرفتید، مبلغ و تاریخش را ثبت کنید. مبلغ باقی‌مانده همیشه خودکار حساب می‌شود و بیشتر از باقی‌مانده نمی‌توان پرداخت ثبت کرد. وقتی همه‌اش پرداخت شود، مورد «تسویه شد» می‌شود. پرداخت‌ها قابل ویرایش و حذف‌اند.
+- **اتصال اختیاری به کارت:** اگر پول واقعاً جابه‌جا شد، کارتش را انتخاب کنید (مثلاً «از کارت ملت قرض دادم» ← موجودی کارت کم می‌شود؛ «قرض گرفتم و به کارت ریختم» ← زیاد می‌شود؛ موقع پس‌دادن یا گرفتن هم می‌توانید کارت را انتخاب کنید). این جابه‌جایی‌ها موجودی کارت را تغییر می‌دهند ولی **هرگز درآمد یا هزینه حساب نمی‌شوند** (مثل انتقال) و در گزارش‌ها و بودجه‌ها نمی‌آیند. اگر کارتی انتخاب نکنید، فقط یک یادداشت است. قانون «موجودی منفی نشود» اینجا هم رعایت می‌شود.
+- بالای صفحه جمع **بدهی‌های من**، **طلب‌های من** و **خالص** دیده می‌شود؛ فهرست بر اساس نوع، وضعیت (باز، معوق، تسویه‌شده) و شخص فیلتر می‌شود و بر اساس تاریخ سررسید مرتب است. موارد معوق قرمز مشخص می‌شوند و خلاصه هر شخص جدا نمایش داده می‌شود.
+- **یادآوری سررسید:** بدهی/طلب‌هایی که سررسیدشان گذشته یا تا ۷ روز آینده است در کارت «قبض‌ها و پرداخت‌های پیش رو» داشبورد و با نقطه قرمز روی زنگ نمایش داده می‌شوند. تقویم هم تاریخ‌های سررسید را نشان می‌دهد. یک کارت خلاصه «بدهی و طلب» هم به داشبورد اضافه شد.
+- جابه‌جایی‌های مربوط به بدهی و طلب در فهرست تراکنش‌ها (با فیلتر جداگانه) دیده می‌شوند؛ با زدن روی آن‌ها به همان بدهی می‌روید.
+- خروجی CSV، اکسل (سه برگه: موارد، پرداخت‌ها، اشخاص) و PDF از همین صفحه؛ گزارش اکسل هم یک برگه بدهی و طلب دارد.
+- دسترسی از منوی «بیشتر» (نوار پایین همان ۵ تب می‌ماند) و منوی کناری کامپیوتر.
+- در پشتیبان و همگام‌سازی رمزنگاری‌شده هم هست. پشتیبان‌های نسخه‌های قبلی بدون مشکل بازگردانی می‌شوند و نسخه 1.3.0 هم پشتیبان جدید را (بدون بخش بدهی) باز می‌کند.
+- اگر با چند دستگاه همگام‌سازی می‌کنید، همه را به 1.4.0 به‌روز کنید؛ اولین همگام‌سازی بعد از به‌روزرسانی یک بار همه چیز را دوباره از سرور می‌خواند تا چیزی جا نماند. اگر سرور شخصی دارید، آن را هم به‌روز کنید.
+
+### English
+
+**New: Debts & receivables («بدهی و طلب»)**
+- Record both **debts** (I owe someone) and **receivables** (someone owes me): person, amount, what it is for, date (Jalali picker in Persian), optional due date and note.
+- Person names autocomplete from names used before (Arabic/Persian ي/ی and ك/ک are treated as the same name); a People view summarises each person and can rename a person across all records at once.
+- **Partial and full settlements** with amount and date; the remaining amount is always derived (amount − settlements, never stored), overpaying is rejected, status open/settled, settlements can be edited and deleted.
+- **Optional link to a card:** if money really moved, pick the card (lent from card → balance goes down; borrowed into card → goes up; same when settling). These movements change balances but are a distinct kind – one-sided transfers – so they are **never income or expense** in reports, budgets or dashboard totals. Not linked = only a record. The no-negative-balance rule applies to every create, edit and delete; every change is one atomic transaction.
+- Totals at the top (total I owe, total owed to me, net), list filterable by type/status/person and sorted by due date, overdue items highlighted, per-person summary.
+- **Due-date reminders** reuse the dashboard's "Upcoming bills" card and bell dot (overdue or due within 7 days); the calendar shows due dates; new dashboard summary card.
+- Debt movements appear in the Transactions list (own type filter) and open the debt when tapped; balance history includes them.
+- Export as CSV, XLSX (items, settlements, people) and PDF (print); the report XLSX gets a debts sheet.
+- Navigation: More menu (the 5-tab bottom bar is unchanged) and the desktop sidebar.
+- Database: additive Dexie migration **v3** (new tables `debts`, `debtPayments`; nothing else touched; the sync pull cursor restarts once). Included in backups (optional keys, so older backups import and 1.3.0 ignores them), in end-to-end-encrypted sync (server table allow-list extended) and in currency conversion.
+- Multi-device sync: update every device and any self-hosted server to 1.4.0 (older servers reject the new tables).
+
 ## [1.3.0] - 2026-12-10
 
 ### فارسی
@@ -131,7 +163,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Accounts, income/expense/transfers, categories, budgets, recurring transactions, savings goals, Jalali calendar, reports with CSV/XLSX/PDF export.
 - JSON and encrypted backups, automatic restore points, PIN lock, Toman/Rial, Persian/English, dark and light themes.
 
-[Unreleased]: https://github.com/Mhmdsphr1234/taraz/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Mhmdsphr1234/taraz/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Mhmdsphr1234/taraz/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Mhmdsphr1234/taraz/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Mhmdsphr1234/taraz/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/Mhmdsphr1234/taraz/releases/tag/v1.1.1

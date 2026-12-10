@@ -4,10 +4,13 @@ import { useApp } from '../hooks/app';
 import { useDebounced } from '../hooks/useDebounced';
 import { Card, Empty, Field, PageHeader } from '../components/ui';
 import { AccountSelect, DateInput } from '../components/inputs';
-import { TxnRow } from '../components/TxnRow';
+import { DebtMoveRow, TxnRow, useMoveLabel } from '../components/TxnRow';
 import { TxnDetails } from '../components/TxnForm';
 import { normalizeDigits } from '../lib/money';
 import type { Txn } from '../lib/types';
+import type { DebtMove } from '../lib/debts';
+
+type Item = { k: 't'; x: Txn } | { k: 'd'; x: DebtMove };
 
 type Sort = 'd-' | 'd+' | 'a-' | 'a+';
 const PAGE = 100;
@@ -27,9 +30,10 @@ export default function Transactions() {
   useEffect(() => { if (route.params.q !== undefined) setQ(route.params.q); }, [route.params.q]);
   useEffect(() => setN(PAGE), [dq, type, acc, cat, from, to, sort]);
 
+  const moveLabel = useMoveLabel();
   const rows = useMemo(() => {
     const needle = normalizeDigits(dq.trim().toLowerCase()).replace(/[,٬،]/g, '');
-    const out = data.txns.filter((x) => {
+    const out = (type === 'debt' ? [] : data.txns).filter((x) => {
       if (type && x.type !== type) return false;
       if (acc && x.fromAccountId !== acc && x.toAccountId !== acc) return false;
       if (cat && x.categoryId !== cat) return false;
@@ -43,16 +47,29 @@ export default function Transactions() {
       ].join(' ');
       return normalizeDigits(hay.toLowerCase()).includes(needle);
     });
-    out.sort((a, b) => {
+    // account movements of debts & receivables (shown with "all types" or their own filter; no category)
+    const moves = (type && type !== 'debt') || cat ? [] : data.debtMoves.filter((m) => {
+      if (acc && m.fromAccountId !== acc && m.toAccountId !== acc) return false;
+      if (from && m.date < from) return false;
+      if (to && m.date > to) return false;
+      if (!needle) return true;
+      if (String(m.amount).includes(needle)) return true;
+      const hay = [moveLabel(m), m.description, accById.get(m.fromAccountId || m.toAccountId)?.name, t('debt_movement'), date(m.date), m.date].join(' ');
+      return normalizeDigits(hay.toLowerCase()).includes(needle);
+    });
+    const items: Item[] = [...out.map((x): Item => ({ k: 't', x })), ...moves.map((x): Item => ({ k: 'd', x }))];
+    items.sort((p, q) => {
+      const a = p.x, b = q.x;
       const k = sort[0] === 'd' ? (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt) : a.amount - b.amount;
       return sort[1] === '-' ? -k : k;
     });
-    return out;
-  }, [data.txns, dq, type, acc, cat, from, to, sort, accById, catById, catName, date, t]);
+    return items;
+  }, [data.txns, data.debtMoves, dq, type, acc, cat, from, to, sort, accById, catById, catName, date, t, moveLabel]);
 
   const totals = useMemo(() => {
     let inc = 0, exp = 0;
-    for (const x of rows) { if (x.type === 'income') inc += x.amount; else if (x.type === 'expense') exp += x.amount; }
+    // debt movements are never income or expense
+    for (const { k, x } of rows) { if (k !== 't') continue; if (x.type === 'income') inc += x.amount; else if (x.type === 'expense') exp += x.amount; }
     return { inc, exp };
   }, [rows]);
 
@@ -74,6 +91,7 @@ export default function Transactions() {
               <option value="income">{t('income')}</option>
               <option value="expense">{t('expense')}</option>
               <option value="transfer">{t('transfer')}</option>
+              {data.debtMoves.length > 0 && <option value="debt">{t('debt_movement')}</option>}
             </select>
           </Field>
           <Field label={t('account')}>
@@ -108,7 +126,7 @@ export default function Transactions() {
         </div>
       </Card>
       <Card>
-        {rows.length ? rows.slice(0, n).map((x) => <TxnRow key={x.id} x={x} onOpen={setOpen} actions />) : <Empty />}
+        {rows.length ? rows.slice(0, n).map((it) => (it.k === 't' ? <TxnRow key={it.x.id} x={it.x} onOpen={setOpen} actions /> : <DebtMoveRow key={it.x.id} m={it.x} />)) : <Empty />}
         {rows.length > n && (
           <button type="button" className="btn w-full mt-3" onClick={() => setN(n + PAGE * 2)}>
             {t('show_more')} ({digits(rows.length - n)})

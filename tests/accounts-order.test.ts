@@ -162,7 +162,7 @@ describe('Dexie migration v1 -> v2 (additive, keeps every record)', () => {
 
     const db = new TarazDB(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3); // v3 (1.4.0) runs right after v2
     const rows = await db.accounts.toArray();
     expect(rows).toHaveLength(3);
     // old default first, then by creation date; nothing else in the records changed
@@ -177,7 +177,7 @@ describe('Dexie migration v1 -> v2 (additive, keeps every record)', () => {
     expect(await db.outbox.count()).toBe(0); // no sync conflicts when two devices upgrade
     const s = await getSettings(db);
     expect(s).toMatchObject({ userName: 'Sepehr', onboarded: true, deviceId: 'dev', defaultAccountId: '' });
-    expect((await db.meta.get('sync'))?.value).toMatchObject({ code: 'abc', cursor: 42 });
+    expect((await db.meta.get('sync'))?.value).toMatchObject({ code: 'abc', cursor: 0 }); // v3 restarts the pull once (see debts.test.ts)
     // new index works
     expect((await db.accounts.orderBy('order').toArray()).map((a) => a.id)).toEqual(['card-2', 'card-1', 'card-3']);
     // the add-expense form now preselects the card that used to be the default
@@ -198,7 +198,7 @@ describe('Dexie migration v1 -> v2 (additive, keeps every record)', () => {
     v1.close();
     const db = new TarazDB(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3); // v3 (1.4.0) runs right after v2
     expect(await db.accounts.count()).toBe(0);
     db.close();
   });

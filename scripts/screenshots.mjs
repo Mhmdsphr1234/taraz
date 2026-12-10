@@ -25,7 +25,7 @@ await new Promise((r) => server.listen(4319, '127.0.0.1', r));
 const BASE = 'http://127.0.0.1:4319/';
 await mkdir(OUT, { recursive: true });
 
-const PAGES = ['dashboard', 'accounts', 'transactions', 'budgets', 'goals', 'recurring', 'calendar', 'reports', 'categories', 'settings', 'backup', 'sync', 'about'];
+const PAGES = ['dashboard', 'accounts', 'transactions', 'budgets', 'goals', 'debts', 'recurring', 'calendar', 'reports', 'categories', 'settings', 'backup', 'sync', 'about'];
 const report = [];
 
 async function overflow(page) {
@@ -41,7 +41,7 @@ async function overflow(page) {
       const st = getComputedStyle(el);
       if (st.visibility === 'hidden' || st.position === 'fixed' && el.classList.contains('scrim')) continue;
       if (el.closest('.scroll-x, .seg.scroll') && !el.matches('.scroll-x, .seg.scroll')) continue;
-      if (r.right > vw + 1 || r.left < -1) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} [${Math.round(r.left)},${Math.round(r.right)}]`);
+      if (r.right > vw + 1 || r.left < -1) bad.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} [${Math.round(r.left)},${Math.round(r.right)}] "${(el.closest('.row') ?? el.parentElement)?.textContent?.slice(0, 60) ?? ''}"`);
     }
     return {
       vw, docW,
@@ -99,8 +99,27 @@ async function scenario({ id, width, height, lang, theme, name }) {
     await page.goto(BASE + '#/' + p);
     await page.waitForTimeout(450);
     results[p] = await overflow(page);
-    if (['accounts', 'transactions', 'reports', 'calendar', 'goals', 'budgets'].includes(p)) await page.screenshot({ path: `${OUT}${id}-${p}.png` });
+    if (['accounts', 'transactions', 'reports', 'calendar', 'goals', 'budgets', 'debts'].includes(p)) await page.screenshot({ path: `${OUT}${id}-${p}.png` });
   }
+  // debts: whole page, people view and the new-debt sheet (with name suggestions)
+  await page.goto(BASE + '#/debts');
+  await page.waitForTimeout(400);
+  const debtsH = await page.evaluate(() => document.querySelector('.app-main').scrollHeight);
+  await page.setViewportSize({ width, height: Math.min(debtsH + 20, 4000) });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}${id}-debts-full.png` });
+  await page.setViewportSize({ width, height });
+  await page.locator('.seg button', { hasText: lang === 'fa' ? 'اشخاص' : 'People' }).first().click();
+  await page.waitForTimeout(250);
+  results['debts-people'] = await overflow(page);
+  await page.screenshot({ path: `${OUT}${id}-debts-people.png` });
+  await page.goto(BASE + '#/debts?new=1');
+  await page.waitForSelector('.sheet');
+  await page.focus('#debt-person');
+  await page.waitForTimeout(350);
+  results['debt-form'] = await overflow(page);
+  await page.screenshot({ path: `${OUT}${id}-debt-form.png` });
+  await page.keyboard.press('Escape');
   // the add-transaction sheet
   await page.goto(BASE + '#/dashboard');
   const addBtn = width < 800 ? '.fab' : '.side-add';

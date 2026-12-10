@@ -9,6 +9,7 @@ import { checkConversion, convertValue, isValidAmount, type ConversionDirection 
 import { isValidIso, todayIso } from '../lib/dates';
 import { uuid } from '../lib/uuid';
 import { fillMissingOrder, initialOrder, orderChanges, sortAccounts } from '../lib/accounts';
+import { checkDebtFields, cleanPerson, debtMoves, debtPaid, moveForDebt, moveForPayment, personKey, type DebtMove } from '../lib/debts';
 import {
   BACKUP_FORMAT,
   defaultCategories,
@@ -23,6 +24,8 @@ import type {
   Budget,
   Category,
   Currency,
+  Debt,
+  DebtPayment,
   Goal,
   GoalEntry,
   OutboxOp,
@@ -111,13 +114,21 @@ async function tombstone<T extends SyncMeta>(db: TarazDB, table: SyncTable, id: 
 
 const live = <T extends SyncMeta>(rows: T[]) => rows.filter((r) => !r.deleted);
 
+/**
+ * Everything the balance rules need. `txns` = stored transactions + the derived account movements of
+ * debts (one-sided transfers, see src/lib/debts.ts), so every balance check also sees debt money.
+ */
 async function ledgerCtx(db: TarazDB) {
-  const [accounts, txns, categories] = await Promise.all([
+  const [accounts, txns, categories, debts, debtPayments] = await Promise.all([
     db.accounts.toArray(),
     db.transactions.toArray(),
-    db.categories.toArray()
+    db.categories.toArray(),
+    db.debts.toArray(),
+    db.debtPayments.toArray()
   ]);
-  return { accounts: live(accounts), txns: live(txns), categories: live(categories) };
+  const d = live(debts);
+  const p = live(debtPayments);
+  return { accounts: live(accounts), txns: [...live(txns), ...debtMoves(d, p)], categories: live(categories), debts: d, payments: p };
 }
 
 function accName(accounts: Account[], id?: string) {
@@ -281,7 +292,8 @@ export async function deleteAccount(db: TarazDB, id: string): Promise<void> {
   await db.transaction('rw', WRITE_TABLES, async () => {
     const txns = live(await db.transactions.toArray());
     const rec = live(await db.recurring.toArray());
-    if (accountInUse(id, txns, rec)) throw new AppError('err_in_use');
+    const moves = debtMoves(live(await db.debts.toArray()), live(await db.debtPayments.toArray()));
+    if (accountInUse(id, txns, [...rec, ...moves])) throw new AppError('err_in_use');
     await tombstone<Account>(db, 'accounts', id);
   });
 }
@@ -628,13 +640,172 @@ export async function deleteGoalEntry(db: TarazDB, id: string): Promise<void> {
   });
 }
 
+// ---------------- debts & receivables ----------------
+
+export interface DebtInput {
+  id?: string;
+  kind: Debt['kind'];
+  person: string;
+  amount: number;
+  description?: string;
+  date: string;
+  dueDate?: string;
+  note?: string;
+  /** '' = only a record; otherwise the money moved through this account when the debt started */
+  accountId?: string;
+}
+
+export interface PaymentInput {
+  id?: string;
+  debtId: string;
+  amount: number;
+  date: string;
+  note?: string;
+  /** '' = only a record; otherwise the account the settlement moved through */
+  accountId?: string;
+}
+
+type Ctx = Awaited<ReturnType<typeof ledgerCtx>>;
+
+/** An account used by a new movement must exist and be active (an archived one may stay on an edited record). */
+function checkMoveAccount(ctx: Ctx, accountId: string, keptFrom: string): void {
+  if (!accountId) return;
+  const a = ctx.accounts.find((x) => x.id === accountId);
+  if (!a) throw new AppError('err_account_missing');
+  if (a.archived && accountId !== keptFrom) throw new AppError('err_account_archived', { a: a.name });
+}
+
+/** Apply `remove` then `add` debt movements; reject when an account would go below zero. */
+function guardMoves(ctx: Ctx, remove: Array<DebtMove | null>, add: Array<DebtMove | null>): void {
+  const chk = checkNoNegative(ctx.accounts, ctx.txns, remove.filter(Boolean) as DebtMove[], add.filter(Boolean) as DebtMove[]);
+  if (!chk.ok) throw new AppError('err_insufficient', { a: accName(ctx.accounts, chk.accountId) });
+}
+
+/** Create or edit a debt/receivable. Editing re-validates every linked movement (atomic). */
+export async function saveDebt(db: TarazDB, input: DebtInput): Promise<Debt> {
+  const person = cleanPerson(input.person);
+  const fields = { person, amount: input.amount, date: input.date, dueDate: input.dueDate ?? '' };
+  const bad = checkDebtFields(fields);
+  if (bad) throw new AppError(bad);
+  return db.transaction('rw', WRITE_TABLES, async () => {
+    const ctx = await ledgerCtx(db);
+    const old = input.id ? ctx.debts.find((d) => d.id === input.id) : undefined;
+    if (input.id && !old && (await db.debts.get(input.id))) throw new AppError('err_generic'); // deleted meanwhile
+    const accountId = input.accountId ?? '';
+    checkMoveAccount(ctx, accountId, old?.accountId ?? '');
+    const pays = old ? ctx.payments.filter((p) => p.debtId === old.id) : [];
+    const paid = old ? debtPaid(pays, old.id) : 0;
+    if (input.amount < paid) throw new AppError('err_debt_below_paid', { v: paid });
+    if (pays.some((p) => p.date < input.date)) throw new AppError('err_debt_date_after_payment');
+    const now = Date.now();
+    const rec: Debt = {
+      id: old?.id ?? uuid(),
+      version: old?.version ?? 0,
+      updatedAt: now,
+      deleted: 0,
+      kind: input.kind,
+      person,
+      amount: input.amount,
+      description: (input.description ?? '').trim().slice(0, 500),
+      date: input.date,
+      dueDate: input.dueDate ?? '',
+      note: (input.note ?? '').trim().slice(0, 2000),
+      accountId,
+      createdAt: old?.createdAt ?? now
+    };
+    // the kind decides the direction of the debt's own movement AND of every settlement
+    const removed = old ? [moveForDebt(old), ...pays.map((p) => moveForPayment(old, p))] : [];
+    const added = [moveForDebt(rec), ...pays.map((p) => moveForPayment(rec, p))];
+    guardMoves(ctx, removed, added);
+    return putRecord(db, 'debts', rec, now);
+  });
+}
+
+/** Delete a debt together with all its settlements; reverses every linked account movement (atomic). */
+export async function deleteDebt(db: TarazDB, id: string): Promise<void> {
+  await db.transaction('rw', WRITE_TABLES, async () => {
+    const ctx = await ledgerCtx(db);
+    const d = ctx.debts.find((x) => x.id === id);
+    if (!d) return;
+    const pays = ctx.payments.filter((p) => p.debtId === id);
+    guardMoves(ctx, [moveForDebt(d), ...pays.map((p) => moveForPayment(d, p))], []);
+    for (const p of pays) await tombstone<DebtPayment>(db, 'debtPayments', p.id);
+    await tombstone<Debt>(db, 'debts', id);
+  });
+}
+
+/** Record (or edit) a partial/full settlement. Never more than what is still open. */
+export async function saveDebtPayment(db: TarazDB, input: PaymentInput): Promise<DebtPayment> {
+  if (!isValidAmount(input.amount)) throw new AppError('err_amount');
+  if (!isValidIso(input.date)) throw new AppError('err_date');
+  return db.transaction('rw', WRITE_TABLES, async () => {
+    const ctx = await ledgerCtx(db);
+    const d = ctx.debts.find((x) => x.id === input.debtId);
+    if (!d) throw new AppError('err_debt_missing');
+    const old = input.id ? ctx.payments.find((p) => p.id === input.id) : undefined;
+    if (input.id && !old && (await db.debtPayments.get(input.id))) throw new AppError('err_generic');
+    if (old && old.debtId !== d.id) throw new AppError('err_generic');
+    const open = d.amount - debtPaid(ctx.payments, d.id, old?.id);
+    if (input.amount > open) throw new AppError('err_overpay', { v: Math.max(0, open) });
+    if (input.date < d.date) throw new AppError('err_payment_before_debt');
+    const accountId = input.accountId ?? '';
+    checkMoveAccount(ctx, accountId, old?.accountId ?? '');
+    const now = Date.now();
+    const rec: DebtPayment = {
+      id: old?.id ?? uuid(),
+      version: old?.version ?? 0,
+      updatedAt: now,
+      deleted: 0,
+      debtId: d.id,
+      amount: input.amount,
+      date: input.date,
+      note: (input.note ?? '').trim().slice(0, 500),
+      accountId,
+      createdAt: old?.createdAt ?? now
+    };
+    guardMoves(ctx, old ? [moveForPayment(d, old)] : [], [moveForPayment(d, rec)]);
+    return putRecord(db, 'debtPayments', rec, now);
+  });
+}
+
+export async function deleteDebtPayment(db: TarazDB, id: string): Promise<void> {
+  await db.transaction('rw', WRITE_TABLES, async () => {
+    const ctx = await ledgerCtx(db);
+    const p = ctx.payments.find((x) => x.id === id);
+    if (!p) return;
+    const d = ctx.debts.find((x) => x.id === p.debtId);
+    if (d) guardMoves(ctx, [moveForPayment(d, p)], []);
+    await tombstone<DebtPayment>(db, 'debtPayments', id);
+  });
+}
+
+/** Rename a person everywhere (all their debts, open and settled), atomically. Returns how many changed. */
+export async function renamePerson(db: TarazDB, oldName: string, newName: string): Promise<number> {
+  const name = cleanPerson(newName);
+  if (!name) throw new AppError('err_person');
+  return db.transaction('rw', WRITE_TABLES, async () => {
+    const key = personKey(oldName);
+    let n = 0;
+    for (const d of live(await db.debts.toArray())) {
+      if (personKey(d.person) !== key || d.person === name) continue;
+      await putRecord(db, 'debts', { ...d, person: name });
+      n += 1;
+    }
+    return n;
+  });
+}
+
 // ---------------- currency conversion ----------------
 
 export async function allAmounts(db: TarazDB): Promise<number[]> {
-  const [a, t, b, r, g, e] = await Promise.all([
-    db.accounts.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.goals.toArray(), db.goalEntries.toArray()
+  const [a, t, b, r, g, e, d, p] = await Promise.all([
+    db.accounts.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.goals.toArray(), db.goalEntries.toArray(),
+    db.debts.toArray(), db.debtPayments.toArray()
   ]);
-  return [...a.map((x) => x.openingBalance), ...t.map((x) => x.amount), ...b.map((x) => x.amount), ...r.map((x) => x.amount), ...g.map((x) => x.target), ...e.map((x) => x.amount)];
+  return [
+    ...a.map((x) => x.openingBalance), ...t.map((x) => x.amount), ...b.map((x) => x.amount), ...r.map((x) => x.amount), ...g.map((x) => x.target),
+    ...e.map((x) => x.amount), ...d.map((x) => x.amount), ...p.map((x) => x.amount)
+  ];
 }
 
 /** Explicit ×10 / ÷10 conversion of EVERY stored amount, atomically, after a restore point. */
@@ -652,6 +823,8 @@ export async function convertCurrency(db: TarazDB, dir: ConversionDirection): Pr
     for (const x of await db.recurring.toArray()) await putRecord(db, 'recurring', { ...x, amount: f(x.amount) });
     for (const x of await db.goals.toArray()) await putRecord(db, 'goals', { ...x, target: f(x.target) });
     for (const x of await db.goalEntries.toArray()) await putRecord(db, 'goalEntries', { ...x, amount: f(x.amount) });
+    for (const x of await db.debts.toArray()) await putRecord(db, 'debts', { ...x, amount: f(x.amount) });
+    for (const x of await db.debtPayments.toArray()) await putRecord(db, 'debtPayments', { ...x, amount: f(x.amount) });
     const p = (await db.profile.get('profile'))!;
     await putRecord(db, 'profile', { ...p, currency: dir === 'toRial' ? 'rial' : 'toman' });
     // re-check: conversion must leave the ledger exactly proportional (no rounding anywhere)
@@ -679,7 +852,9 @@ export async function exportBackup(db: TarazDB): Promise<BackupFile> {
       recurring: await db.recurring.toArray(),
       goals: await db.goals.toArray(),
       goalEntries: await db.goalEntries.toArray(),
-      images: await db.images.toArray()
+      images: await db.images.toArray(),
+      debts: await db.debts.toArray(),
+      debtPayments: await db.debtPayments.toArray()
     };
     return { format: BACKUP_FORMAT, schemaVersion: SCHEMA_VERSION, exportedAt: Date.now(), appVersion: APP_VERSION, profile, settings, data };
   });
