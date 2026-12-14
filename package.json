@@ -60,6 +60,9 @@
     "node": ">=22.12"
   },
   "overrides": {
-    "tar": "^8.1.5"
+    "tar": "^8.1.5",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

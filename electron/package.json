@@ -65,6 +65,12 @@
     }
   },
   "overrides": {
-    "tar": "^8.1.5"
+    "tar": "^8.1.5",
+    "app-builder-lib": {
+      "minimatch": "^11.0.8"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
