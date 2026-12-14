@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error plain .mjs helper without type declarations
-import { changelogSection } from '../scripts/changelog-section.mjs';
+import { changelogSection, notesProblems } from '../scripts/changelog-section.mjs';
 
 const md = `# Changelog
 
@@ -32,5 +32,17 @@ describe('changelog-section (release notes)', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     const real = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
     expect(changelogSection(real, pkg.version)).toBeTruthy();
+  });
+  it('release notes are Persian only, one short bullet per change', () => {
+    expect(notesProblems('- بخش جدید «بدهی و طلب» با سررسید.\n- خروجی CSV و PDF.')).toEqual([]);
+    expect(notesProblems('### English\n- New debts page')).toHaveLength(2);
+    expect(notesProblems('- ' + 'خیلی '.repeat(40))).toHaveLength(1);
+    expect(notesProblems('فقط یک پاراگراف بدون بولت')).not.toEqual([]);
+  });
+  it('every version in the real CHANGELOG.md follows the release-notes rule', () => {
+    const real = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+    const versions = [...real.matchAll(/^##\s+\[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
+    expect(versions.length).toBeGreaterThan(0);
+    for (const v of versions) expect([v, notesProblems(changelogSection(real, v) ?? '')]).toEqual([v, []]);
   });
 });

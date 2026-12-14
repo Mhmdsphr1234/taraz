@@ -1,5 +1,5 @@
 # Builds the signed Android APK and the Windows installers, then publishes them in a GitHub Release whose notes
-# are the matching section of CHANGELOG.md.
+# are the matching section of CHANGELOG.md (Persian only, one short line per change; the guard job fails otherwise).
 #
 # Trigger: the owner pushes a tag like v1.2.0 (or runs it by hand from Actions → Release → Run workflow).
 # Never runs for pull requests or forks: it only listens to tag pushes/manual runs in this repository, and every
@@ -225,9 +225,7 @@ jobs:
             echo
             echo '---'
             echo
-            echo '**دانلود / Download:** [اندروید APK](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-'"$VERSION"'.apk) · [ویندوز نصبی](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-Setup-'"$VERSION"'.exe) · [ویندوز بدون نصب](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-Portable-'"$VERSION"'.exe) · [نسخه وب](https://taraz.lmnop.dpdns.org)'
-            echo
-            echo 'SHA-256 checksums: `SHA256SUMS.txt`. Android signing certificate SHA-256: `B6:14:C1:7C:78:DA:AD:9C:C4:31:C2:0A:B8:4E:1C:C4:CE:2D:1F:6F:30:1B:69:6A:66:64:FD:57:62:CD:A6:8E`'
+            echo '**دانلود:** [اندروید](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-'"$VERSION"'.apk) · [ویندوز نصبی](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-Setup-'"$VERSION"'.exe) · [ویندوز بدون نصب](https://github.com/Mhmdsphr1234/taraz/releases/download/'"$TAG"'/Taraz-Portable-'"$VERSION"'.exe) · [نسخه وب](https://taraz.lmnop.dpdns.org)'
           } >> notes.md
           cat notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then

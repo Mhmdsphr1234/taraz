@@ -61,7 +61,7 @@ export function notesToText(md: string, max = 4000): string {
   return text.length > max ? text.slice(0, max).trimEnd() + '…' : text;
 }
 
-/** Release notes have a "### فارسی" and a "### English" part (CHANGELOG.md): keep the one for the UI language. */
+/** Notes up to 1.4.0 had "### فارسی" and "### English" parts; keep the one for the UI language (newer notes are Persian only and are returned as-is). */
 export function notesForLang(md: string, lang: 'fa' | 'en'): string {
   const text = String(md ?? '').replace(/\r\n?/g, '\n');
   const parts = text.split(/^###\s+(فارسی|English)\s*$/m);

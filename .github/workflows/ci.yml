@@ -46,7 +46,7 @@ jobs:
         run: node worker/build-site.mjs
       - name: Electron main process – syntax check
         run: node --check electron/main.cjs
-      - name: Release notes extractor
+      - name: Release notes (Persian only, short lines)
         run: node scripts/changelog-section.mjs "$(node -p "require('./package.json').version")" > /dev/null
 
   audit:

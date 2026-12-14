@@ -45,7 +45,7 @@ These are not up for debate in a PR – please keep them intact:
 1. Fork, create a branch from `main` (`fix/…`, `feat/…`, `docs/…`).
 2. Keep PRs focused; add or update tests for logic changes (`tests/`).
 3. Make sure `npx tsc -b`, `npm test` and `npm run build` pass – CI runs them on every PR.
-4. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) (Persian and/or English).
+4. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md): **Persian only, one short `- ` line per change** (it becomes the Release notes; CI checks it).
 5. Fill in the PR template. Screenshots for UI changes (Persian dark + English light, mobile + desktop) help a lot.
 
 Commit messages: short imperative summary (`Fix budget rollover at Jalali year end`), English or Persian.
