@@ -24,7 +24,7 @@ export function TxnIcon({ x }: { x: Txn }) {
   const c = catById.get(x.categoryId);
   if (x.type === 'transfer')
     return (
-      <span className="ic" style={{ background: 'rgba(167,139,250,.16)', color: 'var(--trf)' }}>
+      <span className="ic" style={{ background: 'var(--s-info)', color: 'var(--trf)' }}>
         <ArrowLeftRight size={19} />
       </span>
     );
@@ -39,7 +39,8 @@ export function TxnRow({ x, onOpen, actions, showCategory = true }: { x: Txn; on
   const { date, t, openTxnForm, confirm, errorToast, toast, lang } = useApp();
   const label = useTxnLabel()(x);
   const sign = x.type === 'income' ? '+' : x.type === 'expense' ? '-' : '';
-  const cls = x.type === 'income' ? 'inc' : x.type === 'expense' ? 'exp' : 'trf';
+  // colour only where it means something: income green, spending neutral, transfers calm blue
+  const cls = x.type === 'income' ? 'inc' : x.type === 'expense' ? '' : 'trf';
   const arrow = lang === 'fa' ? label.accs : label.accs.replace('←', '→');
   return (
     <div className="flex items-center gap-1">
@@ -104,7 +105,7 @@ export function DebtMoveRow({ m }: { m: DebtMove }) {
   return (
     <div className="flex items-center gap-1">
       <button type="button" className="row" onClick={() => navigate('debts', { id: m.debtId })}>
-        <span className="ic" style={{ background: 'rgba(56,189,248,.14)', color: '#38bdf8' }}>
+        <span className="ic" style={{ background: 'var(--s-info)', color: 'var(--info)' }}>
           <HandCoins size={19} />
         </span>
         <span className="main">

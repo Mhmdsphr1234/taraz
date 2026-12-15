@@ -60,7 +60,7 @@ async function setup(page, lang, name) {
   if (name) await page.locator('.center-screen input').first().fill(name);
   const t0 = Date.now();
   await page.click('#demo-btn');
-  await page.waitForSelector('.stats', { timeout: 60000 });
+  await page.waitForSelector('.dash-hero', { timeout: 60000 });
   await page.waitForTimeout(600);
   return Date.now() - t0;
 }
@@ -77,7 +77,7 @@ async function scenario({ id, width, height, lang, theme, name }) {
     await page.goto(BASE + '#/settings');
     await page.locator('.seg button', { hasText: lang === 'fa' ? 'روشن' : 'Light' }).first().click();
     await page.goto(BASE + '#/dashboard');
-    await page.waitForSelector('.stats');
+    await page.waitForSelector('.dash-hero');
     await page.waitForTimeout(400);
   }
   const counts = await page.evaluate(async () => {
@@ -141,7 +141,7 @@ await run({ id: 'desktop-fa-dark', width: 1440, height: 900, lang: 'fa', theme: 
 await run({ id: 'mobile-fa-dark', width: 360, height: 780, lang: 'fa', theme: 'dark', name: '' });
 await run({ id: 'mobile-en-light', width: 360, height: 780, lang: 'en', theme: 'light', name: '' });
 await run({ id: 'desktop-en-light', width: 1440, height: 900, lang: 'en', theme: 'light', name: '' });
-if (!ONLY) await writeFile(`${OUT}report.json`, JSON.stringify(report, null, 2));
+await writeFile(`${OUT}report${ONLY ? '-' + ONLY : ''}.json`, JSON.stringify(report, null, 2));
 for (const r of report) {
   const bad = Object.entries(r.results).filter(([, v]) => v.docW > v.vw || v.mainOverflow > 0 || v.sheetOverflow > 0 || v.offenders.length);
   console.log(`${r.id}: tx=${r.transactions} seed=${r.seedMs}ms errors=${r.errors.length} overflowPages=${bad.map(([k]) => k).join(',') || 'none'}`);

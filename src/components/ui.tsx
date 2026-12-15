@@ -85,7 +85,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
         <div className="grabber" />
         <div className="sheet-h chrome">
           <h2>{title}</h2>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t('close')}>
+          <button type="button" className="btn btn-icon bub" onClick={onClose} aria-label={t('close')}>
             <X size={20} />
           </button>
         </div>

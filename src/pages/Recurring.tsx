@@ -37,7 +37,7 @@ export default function Recurring() {
           return (
             <Card key={r.id} className={r.enabled ? '' : 'opacity-70'}>
               <div className="flex items-center gap-3 mb-2">
-                <span className="w-11 h-11 rounded-xl grid place-items-center text-[20px] flex-none" style={{ background: r.type === 'transfer' ? 'rgba(167,139,250,.16)' : `${c?.color ?? '#888'}26` }}>
+                <span className="w-11 h-11 rounded-xl grid place-items-center text-[20px] flex-none" style={{ background: r.type === 'transfer' ? 'var(--s-info)' : `${c?.color ?? '#888'}26` }}>
                   {r.type === 'transfer' ? <ArrowLeftRight size={19} className="trf" /> : c?.icon}
                 </span>
                 <div className="flex-1 min-w-0">

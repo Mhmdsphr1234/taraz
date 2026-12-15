@@ -8,6 +8,7 @@ import { accountInUse, checkNoNegative, computeBalances, validateDelete, validat
 import { checkConversion, convertValue, isValidAmount, type ConversionDirection } from '../lib/money';
 import { isValidIso, todayIso } from '../lib/dates';
 import { uuid } from '../lib/uuid';
+import { migrateAppearance } from '../lib/appearance';
 import { fillMissingOrder, initialOrder, orderChanges, sortAccounts } from '../lib/accounts';
 import { checkDebtFields, cleanPerson, debtMoves, debtPaid, moveForDebt, moveForPayment, personKey, type DebtMove } from '../lib/debts';
 import {
@@ -55,7 +56,8 @@ const WRITE_TABLES = [...SYNC_TABLES, 'outbox'] as const;
 export const DEFAULT_SETTINGS: Settings = {
   lang: 'fa',
   theme: 'dark',
-  accent: 'purple',
+  accent: 'emerald',
+  bubbleStyle: 'glass',
   userName: '',
   digits: 'locale',
   dateStyle: 'long',
@@ -139,7 +141,7 @@ function accName(accounts: Account[], id?: string) {
 
 export async function getSettings(db: TarazDB): Promise<Settings> {
   const row = await db.meta.get('settings');
-  return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<Settings>) ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...migrateAppearance((row?.value as Partial<Settings>) ?? {}) };
 }
 
 export async function updateSettings(db: TarazDB, patch: Partial<Settings>): Promise<Settings> {
@@ -835,7 +837,7 @@ export async function convertCurrency(db: TarazDB, dir: ConversionDirection): Pr
 
 // ---------------- backup / restore ----------------
 
-const EXPORTED_SETTINGS: Array<keyof Settings> = ['lang', 'theme', 'accent', 'userName', 'digits', 'dateStyle', 'defaultAccountId', 'defaultExpenseCategoryId', 'defaultIncomeCategoryId', 'autoBackup', 'updateCheckDaily'];
+const EXPORTED_SETTINGS: Array<keyof Settings> = ['lang', 'theme', 'accent', 'userName', 'digits', 'dateStyle', 'defaultAccountId', 'defaultExpenseCategoryId', 'defaultIncomeCategoryId', 'autoBackup', 'updateCheckDaily', 'bubbleStyle'];
 
 export async function exportBackup(db: TarazDB): Promise<BackupFile> {
   return db.transaction('r', [...SYNC_TABLES, 'meta'], async () => {
@@ -888,7 +890,7 @@ export async function importBackup(db: TarazDB, raw: unknown, opts: { restorePoi
       for (const r of rows) await queueOp(db, t as SyncTable, r);
     }
     const s = await getSettings(db);
-    const imported = importedSettings;
+    const imported = migrateAppearance(importedSettings as Partial<Settings>) as Record<string, unknown>;
     const merged: Settings = { ...s, onboarded: true, deviceId: s.deviceId || uuid() };
     for (const k of EXPORTED_SETTINGS) if (k in imported) (merged as unknown as Record<string, unknown>)[k] = imported[k];
     await db.meta.put({ key: 'settings', value: merged });

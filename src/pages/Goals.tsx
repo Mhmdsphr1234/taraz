@@ -80,7 +80,7 @@ export default function Goals() {
                 <div className="mt-3">
                   {entries.map((e) => (
                     <div key={e.id} className="flex items-center gap-2 py-2 border-b border-[var(--line)] text-[13.5px]">
-                      <span className={e.kind === 'deposit' ? 'inc' : 'exp'}>{e.kind === 'deposit' ? '+' : '-'}</span>
+                      <span className={e.kind === 'deposit' ? 'inc' : 'muted'}>{e.kind === 'deposit' ? '+' : '-'}</span>
                       <Money value={e.amount} className="font-bold" />
                       <span className="muted flex-1 truncate">{date(e.date)} {e.note && `· ${e.note}`}</span>
                       <button type="button" className="btn btn-icon !w-8 !h-8 !min-h-8" aria-label={t('delete')} onClick={async () => {

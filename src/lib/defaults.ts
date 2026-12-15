@@ -44,4 +44,4 @@ export const ACCOUNT_COLORS = ['#6a5cf6', '#2ee59d', '#4f7cff', '#ff5c6c', '#ffb
 
 export const CATEGORY_ICONS = ['🍽️', '🛒', '🛍️', '🚌', '🚗', '⛽', '🏠', '💡', '🌐', '📱', '🎓', '📚', '🎬', '🎮', '🩺', '💊', '🧾', '✈️', '🏖️', '🙂', '👕', '💇', '🐾', '👶', '🎁', '☕', '🍕', '🏋️', '🔧', '📦', '💼', '🏢', '💻', '📈', '💰', '🪙', '🏦', '➕'];
 
-export const DONUT_PALETTE = ['#4f7cff', '#ff5c6c', '#ffb82e', '#a07cff', '#3fd0d4', '#e9a28b'];
+export const DONUT_PALETTE = ['#60a5fa', '#fbbf24', '#2dd4bf', '#a78bfa', '#fb7185', '#94a3b8'];

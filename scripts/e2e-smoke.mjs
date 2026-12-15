@@ -29,7 +29,7 @@ await page.locator('.seg button', { hasText: 'تومان' }).click();
 await page.locator('.center-screen input').nth(0).fill('علی');
 await page.locator('.center-screen input').nth(1).fill('کارت ملت');
 await btn('شروع').click();
-await page.waitForSelector('.stats');
+await page.waitForSelector('.dash-hero');
 ok('setup creates dashboard', true);
 
 // set opening balance of the first account
@@ -88,8 +88,8 @@ ok('used account: no delete button (archive only)', (await page.locator('.card-r
 // dashboard total balance unaffected by transfer
 await page.goto(B + '#/dashboard');
 await page.waitForTimeout(300);
-ok('total balance 750,000', (await page.locator('.stat.g-bal').innerText()).includes('۷۵۰٬۰۰۰'));
-ok('expense this month 250,000 (transfer excluded)', (await page.locator('.stat.g-ex').innerText()).includes('۲۵۰٬۰۰۰'));
+ok('total balance 750,000', (await page.locator('.dash-hero.g-bal').innerText()).includes('۷۵۰٬۰۰۰'));
+ok('expense this month 250,000 (transfer excluded)', (await page.locator('.dash-hero .g-ex').innerText()).includes('۲۵۰٬۰۰۰'));
 
 // edit the expense from the list (details -> edit), then delete with confirm
 await page.goto(B + '#/transactions');
@@ -145,7 +145,7 @@ await page.waitForTimeout(400);
 ok('debt saved', (await sheet.count()) === 0 && (await page.locator('.stat.g-in').innerText()).includes('۲۰۰٬۰۰۰'));
 await page.goto(B + '#/dashboard');
 await page.waitForTimeout(300);
-ok('lending lowers the balance (800,000) but is no expense', (await page.locator('.stat.g-bal').innerText()).includes('۸۰۰٬۰۰۰') && !(await page.locator('.stat.g-ex').innerText()).includes('۲۰۰٬۰۰۰'));
+ok('lending lowers the balance (800,000) but is no expense', (await page.locator('.dash-hero.g-bal').innerText()).includes('۸۰۰٬۰۰۰') && !(await page.locator('.dash-hero .g-ex').innerText()).includes('۲۰۰٬۰۰۰'));
 await page.goto(B + '#/debts');
 await btn('دریافت طلب').first().click();
 await sheet.locator('.input-amount').fill('250000');
@@ -158,7 +158,7 @@ await page.waitForTimeout(400);
 ok('settled: no open receivable left', (await page.locator('.stat.g-in').innerText()).includes('۰ مورد باز'));
 await page.goto(B + '#/dashboard');
 await page.waitForTimeout(300);
-ok('receipt restores the balance (1,000,000)', (await page.locator('.stat.g-bal').innerText()).includes('۱٬۰۰۰٬۰۰۰'));
+ok('receipt restores the balance (1,000,000)', (await page.locator('.dash-hero.g-bal').innerText()).includes('۱٬۰۰۰٬۰۰۰'));
 await page.goto(B + '#/debts');
 await btn('ثبت بدهی یا طلب').click();
 await sheet.locator('#debt-person').focus();

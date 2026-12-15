@@ -117,7 +117,7 @@ export default function Transactions() {
         <div className="flex items-center gap-3 flex-wrap text-[13.5px]">
           <span className="muted">{t('results', { n: digits(rows.length) })}</span>
           <span className="inc">+{num(totals.inc)}</span>
-          <span className="exp">-{num(totals.exp)}</span>
+          <span className="font-semibold">-{num(totals.exp)}</span>
           {anyFilter && (
             <button type="button" className="link" onClick={() => { setQ(''); setType(''); setAcc(''); setCat(''); setFrom(''); setTo(''); }}>
               <X size={15} /> {t('clear_filters')}

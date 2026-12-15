@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useApp } from '../hooks/app';
-import { Card, Empty, Field, Modal, Money, PageHeader, ProgressBar, Segmented, ToggleRow } from '../components/ui';
+import { Card, Empty, Field, Modal, Money, PageHeader, Segmented, ToggleRow } from '../components/ui';
+import { Ring } from '../components/charts';
 import { AmountInput, DateInput, parseAmount } from '../components/inputs';
 import { budgetStatus } from '../lib/budget';
 import { monthRange } from '../lib/dates';
@@ -22,7 +23,7 @@ export default function Budgets() {
       <div className="grid-auto">
         {data.budgets.map((b) => {
           const s = budgetStatus(b, data.txns, today, { cal, weekStart });
-          const color = s.state === 'over' ? 'var(--exp)' : s.state === 'near' ? '#ffb82e' : 'var(--inc)';
+          const color = s.state === 'over' ? 'var(--exp)' : s.state === 'near' ? 'var(--warn)' : 'var(--inc)';
           return (
             <Card key={b.id}>
               <div className="flex items-start gap-2 mb-1">
@@ -43,12 +44,13 @@ export default function Budgets() {
                   return <span key={id} className="badge">{c?.icon} {catName(c)}</span>;
                 })}
               </div>
-              <div className="flex items-baseline gap-2 my-2 flex-wrap">
-                <Money value={s.spent} className="text-[20px] font-extrabold" />
-                <span className="muted text-[13px]">{t('of')} <Money value={s.limit} /></span>
-                <span className="ms-auto font-bold" style={{ color }}>{digits(Math.round(Math.min(s.ratio, 9.99) * 100))}%</span>
+              <div className="flex items-center gap-3 my-3">
+                <span className="bring flex-none"><Ring ratio={s.ratio} color={color} size={64} stroke={6}><bdi dir="ltr" style={{ color }}>{digits(Math.round(Math.min(s.ratio, 9.99) * 100))}%</bdi></Ring></span>
+                <div className="min-w-0 flex-1">
+                  <Money value={s.spent} className="text-[20px] font-bold block" />
+                  <span className="muted text-[13px]">{t('of')} <Money value={s.limit} /></span>
+                </div>
               </div>
-              <ProgressBar ratio={s.ratio} color={color} />
               <div className="flex justify-between text-[13px] mt-2 gap-2 flex-wrap">
                 <span>{s.remaining >= 0 ? t('remaining') : t('over_by')}: <Money value={Math.abs(s.remaining)} className={s.remaining < 0 ? 'exp font-bold' : 'font-bold'} /></span>
                 {b.rollover && <span className="muted">{t('carry')}: <Money value={s.carry} /></span>}

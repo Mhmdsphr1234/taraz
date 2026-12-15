@@ -48,7 +48,7 @@ export function LineChart({ labels, series, height = 230, ariaLabel }: { labels:
           <defs>
             {series.map((s) => (
               <linearGradient key={s.key} id={`lg-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={s.color} stopOpacity={0.32} />
+                <stop offset="0" stopColor={s.color} stopOpacity={0.22} />
                 <stop offset="1" stopColor={s.color} stopOpacity={0} />
               </linearGradient>
             ))}
@@ -58,7 +58,7 @@ export function LineChart({ labels, series, height = 230, ariaLabel }: { labels:
             const yy = y(v);
             return (
               <g key={i}>
-                <line x1={L} x2={W - R} y1={yy} y2={yy} stroke="var(--line)" strokeDasharray={i === 4 ? undefined : '0'} />
+                <line x1={L} x2={W - R} y1={yy} y2={yy} stroke="var(--line)" strokeDasharray={i === 4 ? undefined : '3 4'} />
                 <text x={L - 10} y={yy + 4} textAnchor="end" fill="var(--mu)" fontSize={12}>
                   {compact(Math.round(v))}
                 </text>
@@ -67,7 +67,6 @@ export function LineChart({ labels, series, height = 230, ariaLabel }: { labels:
           })}
           {labels.map((lb, i) => (
             <g key={i}>
-              <line x1={x(i)} x2={x(i)} y1={T} y2={H - B} stroke="var(--line)" opacity={0.5} />
               <text x={x(i)} y={H - 8} textAnchor="middle" fill="var(--mu)" fontSize={12.5}>
                 {lb}
               </text>
@@ -78,10 +77,8 @@ export function LineChart({ labels, series, height = 230, ariaLabel }: { labels:
             return (
               <g key={s.key}>
                 {n > 1 && <polygon points={`${x(0)},${y(Math.max(0, min))} ${pts} ${x(n - 1)},${y(Math.max(0, min))}`} fill={`url(#lg-${s.key})`} />}
-                <polyline points={pts} fill="none" stroke={s.color} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
-                {s.values.map((v, i) => (
-                  <circle key={i} cx={x(i)} cy={y(v)} r={5} fill={s.color} stroke="var(--card)" strokeWidth={2.5} />
-                ))}
+                <polyline points={pts} fill="none" stroke={s.color} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
+                {n > 0 && <circle cx={x(n - 1)} cy={y(s.values[n - 1])} r={4} fill={s.color} stroke="var(--card)" strokeWidth={2} />}
               </g>
             );
           })}
@@ -107,17 +104,17 @@ export function Donut({ slices, center, sub, size = 180 }: { slices: Slice[]; ce
   return (
     <div className="donut-wrap">
       <svg viewBox="0 0 160 160" style={{ width: size, height: size }} role="img" aria-label={`${center} ${sub}`}>
-        <circle cx="80" cy="80" r={R} fill="none" stroke="var(--field)" strokeWidth="22" />
+        <circle cx="80" cy="80" r={R} fill="none" stroke="var(--surface-2)" strokeWidth="18" />
         {total > 0 &&
           slices.map((s, i) => {
             const len = (s.value / total) * C;
             const el = (
-              <circle key={i} cx="80" cy="80" r={R} fill="none" stroke={s.color} strokeWidth="22" strokeDasharray={`${Math.max(len - 1.2, 0.1)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 80 80)" />
+              <circle key={i} cx="80" cy="80" r={R} fill="none" stroke={s.color} strokeWidth="18" strokeDasharray={`${Math.max(len - 2.4, 0.1)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 80 80)" />
             );
             off += len;
             return el;
           })}
-        <text x="80" y="80" textAnchor="middle" fill="var(--tx)" fontSize="19" fontWeight="800" style={{ direction: 'ltr' }}>
+        <text x="80" y="80" textAnchor="middle" fill="var(--tx)" fontSize="19" fontWeight="700" style={{ direction: 'ltr' }}>
           {center}
         </text>
         <text x="80" y="100" textAnchor="middle" fill="var(--mu)" fontSize="12">
@@ -138,7 +135,7 @@ export function Donut({ slices, center, sub, size = 180 }: { slices: Slice[]; ce
 }
 
 /** Grouped vertical bars (income vs expense). */
-export function BarChart({ labels, a, b, colorA = 'var(--inc)', colorB = 'var(--exp)', height = 200 }: { labels: string[]; a: number[]; b: number[]; colorA?: string; colorB?: string; height?: number }) {
+export function BarChart({ labels, a, b, colorA = 'var(--inc)', colorB = 'var(--mu)', height = 200 }: { labels: string[]; a: number[]; b: number[]; colorA?: string; colorB?: string; height?: number }) {
   const { compact } = useApp();
   const [ref, W] = useWidth<HTMLDivElement>();
   const max = niceMax(Math.max(1, ...a, ...b));
@@ -198,5 +195,49 @@ export function HBars({ items, empty }: { items: Array<{ label: ReactNode; value
         </div>
       ))}
     </div>
+  );
+}
+
+/** Small area sparkline (one fill path + one stroke path), stretched to its box. Drawn LTR: time runs left → right. */
+export function Sparkline({ values, className = 'spark', color = 'var(--ac)' }: { values: number[]; className?: string; color?: string }) {
+  if (values.length < 2) return null;
+  const W = 360, H = 80, pad = 8;
+  const min = Math.min(...values), max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [(i * W) / (values.length - 1), pad + (H - pad * 2) * (1 - (v - min) / span)] as const);
+  // smooth with a simple cardinal curve so few points still read as a trend
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const cx = (x0 + x1) / 2;
+    d += ` C${cx.toFixed(1)} ${y0.toFixed(1)} ${cx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  return (
+    <svg className={className} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ direction: 'ltr' }}>
+      <defs>
+        <linearGradient id="spark-g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="var(--spark-a)" style={{ stopOpacity: 'var(--spark-a)' }} />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${d} V${H} H0Z`} fill="url(#spark-g)" />
+      <path d={d} fill="none" stroke={color} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Progress ring (two circles + stroke-dasharray). ratio may exceed 1 (over budget): the ring is then full. */
+export function Ring({ ratio, color, size = 60, stroke = 5, children }: { ratio: number; color: string; size?: number; stroke?: number; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, ratio));
+  return (
+    <span className="r" style={{ width: size, height: size }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.max(0, ratio) * 100)}>
+      <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size }} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line-2)" strokeWidth={stroke} />
+        {p > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(c * p).toFixed(1)} ${c.toFixed(1)}`} />}
+      </svg>
+      {children && <span className="i">{children}</span>}
+    </span>
   );
 }

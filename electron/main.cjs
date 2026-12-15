@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 
 const WEB_ROOT = path.join(__dirname, 'web');
-const BG = '#0a1020';
+const BG = '#070c18';
 const DEV = !app.isPackaged;
 
 // Stable data folder regardless of the (Persian) product name.

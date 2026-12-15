@@ -11,6 +11,7 @@ import { maybeAutoBackup, processRecurring, getSyncSettings, AppError } from './
 import { syncNow } from './services/sync';
 import { initPwa } from './services/pwa';
 import { initNativeBack, setNativeTheme } from './services/native';
+import { resolveBubble, readBubbleEnv } from './lib/appearance';
 import { isDarkTheme } from './components/Shell';
 import { checkForUpdate, currentPlatform, dailyCheckDue } from './services/updates';
 import { APP_VERSION, updateSettings } from './db/repo';
@@ -49,7 +50,7 @@ function Page() {
   }
 }
 
-/** Applies language, direction, theme and accent to <html>. */
+/** Applies language, direction, theme, accent and bubble style to <html>. */
 function useDocumentSettings() {
   const { settings } = useApp();
   useEffect(() => {
@@ -60,15 +61,18 @@ function useDocumentSettings() {
       const dark = isDarkTheme(settings.theme);
       d.dataset.theme = dark ? 'dark' : 'light';
       d.dataset.accent = settings.accent;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1020' : '#eef1f9');
+      const b = resolveBubble(settings.bubbleStyle, readBubbleEnv());
+      d.dataset.bubble = b.look;
+      d.dataset.backdrop = b.backdrop ? 'on' : 'off';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070c18' : '#f6f5f1');
       void setNativeTheme(dark);
       document.title = settings.lang === 'fa' ? 'تراز – مدیریت هوشمند مالی' : 'Taraz – Smart money management';
     };
     apply();
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    mq?.addEventListener?.('change', apply);
-    return () => mq?.removeEventListener?.('change', apply);
-  }, [settings.lang, settings.theme, settings.accent]);
+    const queries = ['(prefers-color-scheme: dark)', '(prefers-reduced-transparency: reduce)', '(prefers-reduced-motion: reduce)'].map((q) => window.matchMedia?.(q));
+    for (const mq of queries) mq?.addEventListener?.('change', apply);
+    return () => { for (const mq of queries) mq?.removeEventListener?.('change', apply); };
+  }, [settings.lang, settings.theme, settings.accent, settings.bubbleStyle]);
 }
 
 /** Startup + background jobs: recurring catch-up, automatic backups, sync when online. */

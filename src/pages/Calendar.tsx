@@ -75,7 +75,7 @@ export default function Calendar() {
       <>
         {du.map((x) => (
           <button type="button" key={'debt' + x.id} className="row" style={{ borderStyle: 'dashed' }} onClick={() => navigate('debts', { id: x.id })}>
-            <span className="ic" style={{ background: 'rgba(56,189,248,.14)', color: '#38bdf8' }}><HandCoins size={18} /></span>
+            <span className="ic" style={{ background: 'var(--s-info)', color: 'var(--info)' }}><HandCoins size={18} /></span>
             <span className="main">
               <b>{x.person}{x.description ? ` · ${x.description}` : ''}</b>
               <small>{d < today ? t('overdue') : t('debt_due')} · {t(x.kind === 'owe' ? 'debt_owe' : 'debt_owed')}</small>
@@ -126,14 +126,14 @@ export default function Calendar() {
               return (
                 <button type="button" key={d} className={`d ${out ? 'out' : ''} ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d)} aria-label={formatDateFull(d, nf)}>
                   <span className="n">{digits(parts(d, cal).d)}</span>
-                  {exp > 0 && <span className="s exp desk-only">-{compact(exp)}</span>}
+                  {exp > 0 && <span className="s muted desk-only">-{compact(exp)}</span>}
                   {inc > 0 && <span className="s inc desk-only">+{compact(inc)}</span>}
                   <span className="dots">
                     {inc > 0 && <i style={{ background: 'var(--inc)' }} />}
-                    {exp > 0 && <i style={{ background: 'var(--exp)' }} />}
+                    {exp > 0 && <i style={{ background: 'var(--mu)' }} />}
                     {hasTr && <i style={{ background: 'var(--trf)' }} />}
-                    {sc && <i style={{ background: '#ffb82e' }} />}
-                    {hasDue && <i style={{ background: '#38bdf8' }} />}
+                    {sc && <i style={{ background: 'var(--warn)' }} />}
+                    {hasDue && <i style={{ background: 'var(--info)' }} />}
                   </span>
                 </button>
               );
@@ -143,10 +143,10 @@ export default function Calendar() {
         {view === 'month' && (
           <div className="chart-legend mt-3 !mb-0">
             <span><i style={{ background: 'var(--inc)' }} />{t('income')}</span>
-            <span><i style={{ background: 'var(--exp)' }} />{t('expense')}</span>
+            <span><i style={{ background: 'var(--mu)' }} />{t('expense')}</span>
             <span><i style={{ background: 'var(--trf)' }} />{t('transfer')}</span>
-            <span><i style={{ background: '#ffb82e' }} />{t('scheduled')}</span>
-            {data.debts.length > 0 && <span><i style={{ background: '#38bdf8' }} />{t('debt_due')}</span>}
+            <span><i style={{ background: 'var(--warn)' }} />{t('scheduled')}</span>
+            {data.debts.length > 0 && <span><i style={{ background: 'var(--info)' }} />{t('debt_due')}</span>}
           </div>
         )}
         {view === 'week' && days.map((d) => (

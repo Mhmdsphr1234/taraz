@@ -147,7 +147,9 @@ export interface Profile extends SyncMeta {
 export interface Settings {
   lang: Lang;
   theme: 'light' | 'dark' | 'system';
-  accent: 'purple' | 'orange';
+  accent: 'emerald' | 'purple' | 'orange';
+  /** look of floating controls (bottom bar, + button, menus): «مات» / «شفاف و بلر» / «شیشه‌ای» (1.5.0) */
+  bubbleStyle: 'solid' | 'blur' | 'glass';
   userName: string;
   digits: 'locale' | 'latin';
   dateStyle: 'long' | 'short';

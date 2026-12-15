@@ -43,8 +43,8 @@ export default defineConfig(({ mode }) => {
         scope: './',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#0a1020',
-        theme_color: '#0a1020',
+        background_color: '#070c18',
+        theme_color: '#070c18',
         categories: ['finance', 'productivity'],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

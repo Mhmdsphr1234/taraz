@@ -137,7 +137,7 @@ export default function Reports() {
       <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))' }}>
         <Card>
           <CardHeader title={t('balance_history')} />
-          <LineChart labels={hist.map((h) => mLabel(h.key))} series={[{ key: 'bal', color: '#4f7cff', values: hist.map((h) => h.balance) }]} height={210} />
+          <LineChart labels={hist.map((h) => mLabel(h.key))} series={[{ key: 'bal', color: 'var(--ac)', values: hist.map((h) => h.balance) }]} height={210} />
         </Card>
         <Card>
           <CardHeader title={t('daily_activity')} />

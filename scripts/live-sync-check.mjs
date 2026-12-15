@@ -25,14 +25,14 @@ async function device(seedDemo) {
   await page.waitForSelector('#demo-btn', { timeout: 30000 });
   await page.locator('.seg button', { hasText: 'تومان' }).click();
   if (seedDemo) await page.click('#demo-btn'); else await page.locator('button', { hasText: 'شروع' }).click();
-  await page.waitForSelector('.stats', { timeout: 30000 });
+  await page.waitForSelector('.dash-hero', { timeout: 30000 });
   return { ctx, page };
 }
 const balance = async (page) => {
   await page.goto(URL_ + '/#/dashboard');
-  await page.waitForSelector('.stat.g-bal');
+  await page.waitForSelector('.dash-hero.g-bal');
   await page.waitForTimeout(600);
-  return /[0-9۰-۹][0-9۰-۹٬,]*/.exec(await page.locator('.stat.g-bal').innerText())?.[0] ?? '';
+  return /[0-9۰-۹][0-9۰-۹٬,]*/.exec(await page.locator('.dash-hero.g-bal').innerText())?.[0] ?? '';
 };
 
 // ---- device A: install checks, create sync space
@@ -96,8 +96,8 @@ await A.page.goto(URL_ + '/#/dashboard');
 await A.page.waitForTimeout(500);
 await A.ctx.setOffline(true);
 await A.page.reload();
-await A.page.waitForSelector('.stats', { timeout: 20000 }).catch(() => {});
-ok(await A.page.locator('.stats').count() > 0, 'app starts offline after first load (dashboard rendered)');
+await A.page.waitForSelector('.dash-hero', { timeout: 20000 }).catch(() => {});
+ok(await A.page.locator('.dash-hero').count() > 0, 'app starts offline after first load (dashboard rendered)');
 ok((await balance(A.page)) === balA2, 'offline dashboard shows the synced balance');
 await A.page.goto(URL_ + '/#/accounts');
 await A.page.waitForTimeout(500);

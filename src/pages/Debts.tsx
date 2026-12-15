@@ -221,7 +221,7 @@ function DebtItem({ d, open, onToggle, onEdit, onPay }: { d: Debt; open: boolean
   return (
     <div id={'debt-' + d.id} className="py-3 border-b border-[var(--line)]" style={overdue ? { borderInlineStart: '3px solid var(--exp)', paddingInlineStart: 10 } : undefined}>
       <div className="flex items-start gap-3">
-        <span className="flex-none" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: owe ? 'rgba(255,92,108,.14)' : 'rgba(46,229,157,.14)', color: owe ? 'var(--exp)' : 'var(--inc)' }}>
+        <span className="flex-none" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: owe ? 'var(--s-exp)' : 'var(--s-inc)', color: owe ? 'var(--exp)' : 'var(--inc)' }}>
           <HandCoins size={19} />
         </span>
         <div className="min-w-0 flex-1">

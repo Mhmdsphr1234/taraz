@@ -2,7 +2,7 @@
   "appId": "ir.taraz.app",
   "appName": "تراز",
   "webDir": "dist-native",
-  "backgroundColor": "#0a1020",
+  "backgroundColor": "#070c18",
   "android": {
     "allowMixedContent": true,
     "webContentsDebuggingEnabled": false

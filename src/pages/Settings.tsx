@@ -8,6 +8,31 @@ import { hashSecret, verifySecret } from '../lib/crypto';
 import { normalizeDigits } from '../lib/money';
 import type { Settings as S } from '../lib/types';
 import type { I18nKey } from '../lib/i18n';
+import { readBubbleEnv, resolveBubble, type BubbleFallback, type BubbleStyle } from '../lib/appearance';
+
+const FALLBACK_KEY: Record<BubbleFallback, I18nKey> = {
+  unsupported: 'bubble_fb_unsupported',
+  'low-end': 'bubble_fb_low_end',
+  'reduced-motion': 'bubble_fb_reduced_motion',
+  'reduced-transparency': 'bubble_fb_reduced_transparency'
+};
+
+/** Settings › appearance › bubble style, with a note when this device tones the chosen style down. */
+function BubbleField({ value, onChange }: { value: BubbleStyle; onChange: (v: BubbleStyle) => void }) {
+  const { t } = useApp();
+  const fb = resolveBubble(value, readBubbleEnv()).fallback;
+  return (
+    <Field label={t('bubble_style')} hint={t('bubble_hint')}>
+      <Segmented<BubbleStyle>
+        value={value}
+        onChange={onChange}
+        label={t('bubble_style')}
+        options={[{ value: 'solid', label: t('bubble_solid') }, { value: 'blur', label: t('bubble_blur') }, { value: 'glass', label: t('bubble_glass') }]}
+      />
+      {fb && <small className="bub-note" role="note">{t(FALLBACK_KEY[fb])}</small>}
+    </Field>
+  );
+}
 
 export default function Settings() {
   const { t, settings, currency, data, catName, confirm, toast, errorToast, navigate, lang } = useApp();
@@ -36,12 +61,14 @@ export default function Settings() {
           <Field label={t('language')}>
             <Segmented value={settings.lang} onChange={(v) => set({ lang: v })} options={[{ value: 'fa', label: 'فارسی' }, { value: 'en', label: 'English' }]} />
           </Field>
+          <h4 className="set-sub">{t('appearance')}</h4>
           <Field label={t('theme')}>
             <Segmented value={settings.theme} onChange={(v) => set({ theme: v })} options={[{ value: 'light', label: t('light') }, { value: 'dark', label: t('dark') }, { value: 'system', label: t('system') }]} />
           </Field>
           <Field label={t('accent')}>
-            <Segmented value={settings.accent} onChange={(v) => set({ accent: v })} options={[{ value: 'purple', label: t('purple') }, { value: 'orange', label: t('orange') }]} />
+            <Segmented value={settings.accent} onChange={(v) => set({ accent: v })} options={[{ value: 'emerald', label: t('emerald') }, { value: 'purple', label: t('purple') }, { value: 'orange', label: t('orange') }]} />
           </Field>
+          <BubbleField value={settings.bubbleStyle} onChange={(v) => set({ bubbleStyle: v })} />
           {lang === 'fa' && (
             <Field label={t('digits')}>
               <Segmented value={settings.digits} onChange={(v) => set({ digits: v })} options={[{ value: 'locale', label: t('digits_locale') }, { value: 'latin', label: t('digits_latin') }]} />
@@ -166,7 +193,7 @@ function EraseForm({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t('erase_all')} onClose={onClose}
       footer={<><button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
-        <button type="button" className="btn btn-primary" style={{ background: 'var(--exp)', boxShadow: 'none', color: '#fff' }} disabled={v.trim() !== t('erase_word')} onClick={async () => {
+        <button type="button" className="btn btn-primary" style={{ background: 'var(--exp)', color: '#fff' }} disabled={v.trim() !== t('erase_word')} onClick={async () => {
           try { await eraseAll(db); toast(t('erased')); onClose(); } catch (e) { errorToast(e); }
         }}>{t('erase_all')}</button></>}>
       <p className="leading-7">{t('erase_confirm')}</p>

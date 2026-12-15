@@ -8,7 +8,7 @@ export const isElectron = (): boolean => typeof navigator !== 'undefined' && /\b
 /** True when running inside the Android or Windows app (not a browser tab). */
 export const isNativeApp = (): boolean => isCapacitor() || isElectron();
 
-/** Match the Android system bar icons to the app theme (light icons on the dark #0a1020 background). */
+/** Match the Android system bar icons to the app theme (light icons on the dark #070c18 background). */
 export async function setNativeTheme(dark: boolean): Promise<void> {
   if (!isCapacitor()) return;
   try {
