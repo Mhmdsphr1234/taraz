@@ -3,6 +3,7 @@ import { ArrowLeftRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, Empty, Field, Modal, Money, PageHeader, Segmented, Switch } from '../components/ui';
 import { AccountSelect, AmountInput, CategoryChips, DateInput, parseAmount } from '../components/inputs';
+import { Select } from '../components/Picker';
 import { TxnRow } from '../components/TxnRow';
 import { TxnDetails } from '../components/TxnForm';
 import { db } from '../db/db';
@@ -133,9 +134,7 @@ function RecurringForm({ initial, onClose }: { initial: Partial<Rule>; onClose: 
       {type !== 'expense' && <Field label={t('to_account')}><AccountSelect accounts={active} value={to} onChange={setTo} /></Field>}
       <Field label={t('description')}><input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={500} /></Field>
       <Field label={t('frequency')}>
-        <select className="select" value={freq} onChange={(e) => setFreq(e.target.value as Frequency)}>
-          {(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as Frequency[]).map((f) => <option key={f} value={f}>{t(('freq_' + f) as I18nKey)}</option>)}
-        </select>
+        <Select value={freq} onChange={(v) => setFreq(v as Frequency)} options={(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as Frequency[]).map((f) => ({ value: f, label: t(('freq_' + f) as I18nKey) }))} />
       </Field>
       <Field label={t('interval')} hint={lang === 'fa' ? (freq === 'custom' ? 'هر چند روز یک‌بار' : 'مثلاً ۲ یعنی یکی در میان') : freq === 'custom' ? 'Every N days' : 'e.g. 2 = every other period'}>
         <input className="input" inputMode="numeric" value={interval} onChange={(e) => setInterval(e.target.value)} />

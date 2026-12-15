@@ -3,6 +3,7 @@ import { Archive, ArchiveRestore, ArrowDown, ArrowUp, GripVertical, Pencil, Plus
 import { useApp } from '../hooks/app';
 import { Card, Empty, Field, Modal, Money, PageHeader, Switch } from '../components/ui';
 import { AmountInput, ColorSwatches, parseAmount } from '../components/inputs';
+import { Select } from '../components/Picker';
 import { ACCOUNT_TYPES } from '../lib/defaults';
 import { db } from '../db/db';
 import { deleteAccount, reorderAccounts, saveAccount, setAccountArchived, setDefaultAccount } from '../db/repo';
@@ -284,9 +285,7 @@ function AccountForm({ initial, onClose }: { initial: Partial<Account>; onClose:
       <p className="muted text-[12.5px] mb-3 flex gap-2"><TriangleAlert size={15} className="flex-none mt-0.5" />{t('acct_note')}</p>
       <Field label={t('name')}><input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus /></Field>
       <Field label={t('account_type')}>
-        <select className="select" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-          {ACCOUNT_TYPES.map((x) => <option key={x.type} value={x.type}>{x.icon} {t(('acct_' + x.type) as I18nKey)}</option>)}
-        </select>
+        <Select value={type} onChange={(v) => setType(v as AccountType)} options={ACCOUNT_TYPES.map((x) => ({ value: x.type, label: t(('acct_' + x.type) as I18nKey), icon: x.icon }))} />
       </Field>
       <Field label={t('opening_balance')}><AmountInput value={open} onChange={setOpen} big={false} /></Field>
       <Field label={t('color')}><ColorSwatches value={color} onChange={setColor} /></Field>

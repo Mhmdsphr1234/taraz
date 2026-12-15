@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../hooks/app';
 import { formatAmountInput, parseAmount, type AmountResult } from '../lib/money';
-import { fromParts, monthName, parts } from '../lib/dates';
+import { DatePicker, Select, type SelectOption } from './Picker';
 import { ACCOUNT_COLORS, CATEGORY_ICONS } from '../lib/defaults';
 import type { Account, Category } from '../lib/types';
 
@@ -36,64 +35,11 @@ export function amountError(r: AmountResult): string | null {
 export { parseAmount };
 
 /**
- * Date input. Persian mode: three selects (day, Jalali month name, year) with round-trip validation.
- * English mode: native Gregorian date input. onChange receives ISO, '' (empty) or null (invalid).
+ * Date input: in-app calendar (Jalali in Persian mode, Gregorian in English mode) – see Picker.tsx.
+ * onChange receives an ISO date, or '' when an optional field is cleared (impossible dates can't be picked).
  */
 export function DateInput({ value, onChange, optional, id }: { value: string; onChange: (iso: string | null) => void; optional?: boolean; id?: string }) {
-  const { lang, today, digits, t } = useApp();
-  const init = value ? parts(value, 'jalali') : null;
-  const [d, setD] = useState(init ? String(init.d) : '');
-  const [m, setM] = useState(init ? String(init.m) : '');
-  const [y, setY] = useState(init ? String(init.y) : '');
-  useEffect(() => {
-    if (lang !== 'fa') return;
-    const p = value ? parts(value, 'jalali') : null;
-    const cur = d && m && y ? fromParts(+y, +m, +d, 'jalali') : '';
-    if (value && cur !== value && p) { setD(String(p.d)); setM(String(p.m)); setY(String(p.y)); }
-    if (!value && optional && cur) { setD(''); setM(''); setY(''); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, lang]);
-  const ty = parts(today, 'jalali').y;
-  const years = useMemo(() => {
-    const out: number[] = [];
-    const lo = Math.min(ty - 15, y ? +y : ty);
-    const hi = Math.max(ty + 6, y ? +y : ty);
-    for (let i = hi; i >= lo; i -= 1) out.push(i);
-    return out;
-  }, [ty, y]);
-  if (lang !== 'fa') {
-    return (
-      <input id={id} type="date" className="input" value={value} onChange={(e) => onChange(e.target.value || (optional ? '' : null))} />
-    );
-  }
-  const emit = (nd: string, nm: string, ny: string) => {
-    setD(nd); setM(nm); setY(ny);
-    if (!nd && !nm && !ny) return onChange('');
-    if (!nd || !nm || !ny) return onChange(null);
-    onChange(fromParts(+ny, +nm, +nd, 'jalali'));
-  };
-  return (
-    <div className="date3" id={id}>
-      <select className="select" aria-label={t('day')} value={d} onChange={(e) => emit(e.target.value, m, y)}>
-        {(optional || !d) && <option value="">—</option>}
-        {Array.from({ length: 31 }, (_, i) => (
-          <option key={i} value={i + 1}>{digits(i + 1)}</option>
-        ))}
-      </select>
-      <select className="select" aria-label={t('month')} value={m} onChange={(e) => emit(d, e.target.value, y)}>
-        {(optional || !m) && <option value="">—</option>}
-        {Array.from({ length: 12 }, (_, i) => (
-          <option key={i} value={i + 1}>{monthName(i + 1, 'fa')}</option>
-        ))}
-      </select>
-      <select className="select" aria-label={t('year')} value={y} onChange={(e) => emit(d, m, e.target.value)}>
-        {(optional || !y) && <option value="">—</option>}
-        {years.map((yy) => (
-          <option key={yy} value={yy}>{digits(yy)}</option>
-        ))}
-      </select>
-    </div>
-  );
+  return <DatePicker id={id} value={value} onChange={onChange} optional={optional} />;
 }
 
 export function ColorSwatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
@@ -131,17 +77,21 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (c: s
 
 export function AccountSelect({ value, onChange, accounts, id, allowAll }: { value: string; onChange: (v: string) => void; accounts: Account[]; id?: string; allowAll?: boolean }) {
   const { t, num, balances, unit } = useApp();
-  return (
-    <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
-      {allowAll && <option value="">{t('all')}</option>}
-      {!allowAll && !value && <option value="">—</option>}
-      {accounts.map((a) => (
-        <option key={a.id} value={a.id}>
-          {a.name} · {num(balances.get(a.id) ?? 0)} {unit}
-        </option>
-      ))}
-    </select>
-  );
+  const options: SelectOption[] = [];
+  if (allowAll) options.push({ value: '', label: t('all') });
+  else if (!value) options.push({ value: '', label: '—' });
+  for (const a of accounts) {
+    const bal = balances.get(a.id) ?? 0;
+    options.push({ value: a.id, label: a.name, color: a.color, meta: <><bdi dir="ltr">{num(bal)}</bdi> {unit}</>, metaClass: bal < 0 ? 'exp' : '' });
+  }
+  return <Select id={id} value={value} onChange={onChange} options={options} />;
+}
+
+/** Category options for a Select (emoji icon + name), optionally led by «همه». */
+export function categoryOptions(categories: Category[], catName: (c?: Category) => string, all?: string): SelectOption[] {
+  const out: SelectOption[] = all ? [{ value: '', label: all }] : [];
+  for (const c of categories) out.push({ value: c.id, label: catName(c), icon: c.icon });
+  return out;
 }
 
 export function CategoryChips({ categories, value, onChange }: { categories: Category[]; value: string; onChange: (id: string) => void }) {

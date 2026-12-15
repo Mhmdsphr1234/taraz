@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { CloudUpload, KeyRound, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, CardHeader, Field, Modal, PageHeader, Segmented, ToggleRow } from '../components/ui';
+import { Select } from '../components/Picker';
+import { categoryOptions } from '../components/inputs';
 import { db, requestPersistence } from '../db/db';
 import { convertCurrency, eraseAll, updateSettings } from '../db/repo';
 import { hashSecret, verifySecret } from '../lib/crypto';
@@ -78,20 +80,16 @@ export default function Settings() {
             <Segmented value={settings.dateStyle} onChange={(v) => set({ dateStyle: v })} options={[{ value: 'long', label: t('date_long') }, { value: 'short', label: t('date_short') }]} />
           </Field>
           <Field label={t('default_account')}>
-            <select className="select" value={settings.defaultAccountId} onChange={(e) => set({ defaultAccountId: e.target.value })}>
-              <option value="">{t('default_account_first')}</option>
-              {data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+            <Select value={settings.defaultAccountId} onChange={(v) => set({ defaultAccountId: v })} options={[
+              { value: '', label: t('default_account_first') },
+              ...data.accounts.filter((a) => !a.archived).map((a) => ({ value: a.id, label: a.name, color: a.color }))
+            ]} />
           </Field>
           <Field label={t('default_exp_cat')}>
-            <select className="select" value={settings.defaultExpenseCategoryId} onChange={(e) => set({ defaultExpenseCategoryId: e.target.value })}>
-              {data.categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c)}</option>)}
-            </select>
+            <Select value={settings.defaultExpenseCategoryId} onChange={(v) => set({ defaultExpenseCategoryId: v })} options={categoryOptions(data.categories.filter((c) => c.kind === 'expense'), catName)} />
           </Field>
           <Field label={t('default_inc_cat')}>
-            <select className="select" value={settings.defaultIncomeCategoryId} onChange={(e) => set({ defaultIncomeCategoryId: e.target.value })}>
-              {data.categories.filter((c) => c.kind === 'income').map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c)}</option>)}
-            </select>
+            <Select value={settings.defaultIncomeCategoryId} onChange={(v) => set({ defaultIncomeCategoryId: v })} options={categoryOptions(data.categories.filter((c) => c.kind === 'income'), catName)} />
           </Field>
         </Card>
 

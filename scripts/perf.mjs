@@ -1,5 +1,5 @@
 // Frame-time check with 4x CPU throttling (Chrome DevTools protocol): scrolls the transactions list and opens
-// the «more» sheet and the add-transaction sheet, once per bubble style. Prints frame stats and long tasks.
+// the «more» sheet and the add-transaction sheet, then the in-app Select/date picker, once per bubble style. Prints frame stats and long tasks.
 // Usage: npm run build && node scripts/perf.mjs   (DIST=<dir> another build, MODES=solid,glass, LOWEND=1 weak device,
 //        NORAF=1 compositor only, IDLE=1 no scrolling, EXTRA_CSS='…' to test a CSS change)
 // Numbers are relative (headless Chromium, software compositing) – compare builds/modes on the same machine.
@@ -138,8 +138,32 @@ for (const mode of MODES) {
       await page.waitForTimeout(250);
     }
   });
+  // 1.5.1 in-app pickers: open the category select sheet and scroll it, open the date picker and page months
+  let pickers = null;
+  await page.goto(BASE + '#/transactions');
+  await page.waitForTimeout(800);
+  if (await page.locator('.filters .pk-trigger').count()) {
+    pickers = await measure(page, async () => {
+      for (let i = 0; i < 3; i++) {
+        await page.locator('.filters .pk-trigger').nth(2).click();
+        await page.waitForSelector('.pk-list');
+        await page.waitForTimeout(300);
+        await page.mouse.move(180, 650);
+        for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, k < 3 ? 120 : -120); await page.waitForTimeout(16); }
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.pk', { state: 'detached' });
+        await page.locator('.filters .pk-date').first().click();
+        await page.waitForSelector('.dp');
+        await page.waitForTimeout(250);
+        for (let k = 0; k < 3; k++) { await page.locator('.dp-nav').last().click(); await page.waitForTimeout(60); }
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.pk', { state: 'detached' });
+        await page.waitForTimeout(150);
+      }
+    });
+  }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  results[mode] = { applied, rows, scroll, menus };
+  results[mode] = { applied, rows, scroll, menus, pickers };
   console.log(mode, JSON.stringify(results[mode]));
   await ctx.close();
 }

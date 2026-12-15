@@ -3,7 +3,8 @@ import { Plus, Search, X } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { useDebounced } from '../hooks/useDebounced';
 import { Card, Empty, Field, PageHeader } from '../components/ui';
-import { AccountSelect, DateInput } from '../components/inputs';
+import { AccountSelect, DateInput, categoryOptions } from '../components/inputs';
+import { Select } from '../components/Picker';
 import { DebtMoveRow, TxnRow, useMoveLabel } from '../components/TxnRow';
 import { TxnDetails } from '../components/TxnForm';
 import { normalizeDigits } from '../lib/money';
@@ -86,30 +87,27 @@ export default function Transactions() {
         </label>
         <div className="filters">
           <Field label={t('type')}>
-            <select className="select" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">{t('all')}</option>
-              <option value="income">{t('income')}</option>
-              <option value="expense">{t('expense')}</option>
-              <option value="transfer">{t('transfer')}</option>
-              {data.debtMoves.length > 0 && <option value="debt">{t('debt_movement')}</option>}
-            </select>
+            <Select value={type} onChange={setType} options={[
+              { value: '', label: t('all') },
+              { value: 'income', label: t('income') },
+              { value: 'expense', label: t('expense') },
+              { value: 'transfer', label: t('transfer') },
+              ...(data.debtMoves.length > 0 ? [{ value: 'debt', label: t('debt_movement') }] : [])
+            ]} />
           </Field>
           <Field label={t('account')}>
             <AccountSelect accounts={data.accounts} value={acc} onChange={setAcc} allowAll />
           </Field>
           <Field label={t('category')}>
-            <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
-              <option value="">{t('all')}</option>
-              {data.categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c)}</option>)}
-            </select>
+            <Select value={cat} onChange={setCat} options={categoryOptions(data.categories, catName, t('all'))} />
           </Field>
           <Field label={t('sort')}>
-            <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-              <option value="d-">{t('sort_date_desc')}</option>
-              <option value="d+">{t('sort_date_asc')}</option>
-              <option value="a-">{t('sort_amt_desc')}</option>
-              <option value="a+">{t('sort_amt_asc')}</option>
-            </select>
+            <Select value={sort} onChange={(v) => setSort(v as Sort)} options={[
+              { value: 'd-', label: t('sort_date_desc') },
+              { value: 'd+', label: t('sort_date_asc') },
+              { value: 'a-', label: t('sort_amt_desc') },
+              { value: 'a+', label: t('sort_amt_asc') }
+            ]} />
           </Field>
           <Field label={t('date_from')}><DateInput value={from} onChange={(v) => setFrom(v ?? '')} optional /></Field>
           <Field label={t('date_to')}><DateInput value={to} onChange={(v) => setTo(v ?? '')} optional /></Field>

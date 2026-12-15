@@ -1,5 +1,5 @@
 // UI smoke test on the built app: first-run setup, create account, add expense/income/transfer through the
-// bottom sheet, blocked overdraft, edit, delete with confirm, Jalali impossible date rejection, every page's
+// bottom sheet, blocked overdraft, edit, delete with confirm, in-app Jalali date picker and Select, every page's
 // primary "add" dialog, language switch. Usage: npm run build && node scripts/e2e-smoke.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -62,15 +62,21 @@ await sheet.locator('button', { hasText: 'ذخیره' }).click();
 await page.waitForTimeout(300);
 ok('overdraft blocked with message', (await sheet.locator('.err').innerText()).includes('کافی نیست'));
 
-// impossible Jalali date (30 Esfand 1405 – 1405 is not leap) is rejected
-const sels = sheet.locator('.date3 select');
-await sels.nth(0).selectOption('30');
-await sels.nth(1).selectOption('12');
-await sels.nth(2).selectOption('1405');
-await sheet.locator('.input-amount').fill('1000');
-await sheet.locator('button', { hasText: 'ذخیره' }).click();
-await page.waitForTimeout(200);
-ok('30 Esfand 1405 rejected', (await sheet.locator('.err').innerText()).includes('تاریخ'));
+// in-app Jalali date picker (no native selects): quick switch to Esfand 1405 (not leap → 29 days), pick its last day,
+// Android back closes only the picker; impossible dates (30 Esfand 1405) can no longer be chosen at all
+await sheet.locator('.pk-date').click();
+const dp = page.locator('.pk-dp');
+ok('date picker opens as in-app sheet', (await dp.count()) === 1 && (await page.locator('select, input[type="date"]').count()) === 0);
+await dp.locator('.dp-title').click();
+await dp.locator('.dp-title').click();
+await dp.locator('.dp-cell', { hasText: '۱۴۰۵' }).click();
+await dp.locator('.dp-cell', { hasText: 'اسفند' }).click();
+ok('Esfand 1405 has 29 days', (await dp.locator('.dp-d:not(.out)').count()) === 29);
+await dp.locator('.dp-d:not(.out)').last().click();
+ok('29 Esfand 1405 picked', (await dp.count()) === 0 && (await sheet.locator('.pk-date').innerText()).includes('۲۹ اسفند ۱۴۰۵'));
+await sheet.locator('.pk-date').click();
+await page.keyboard.press('Escape');
+ok('Escape closes the picker, not the sheet', (await dp.count()) === 0 && (await sheet.count()) === 1);
 await sheet.locator('button', { hasText: 'انصراف' }).click();
 
 // transfer
@@ -104,6 +110,13 @@ await sheet.locator('button', { hasText: 'حذف' }).click();
 await page.locator('.sheet button', { hasText: 'حذف' }).last().click();
 await page.waitForTimeout(400);
 ok('delete removes it', (await page.locator('button.row', { hasText: 'ناهار' }).count()) === 0);
+
+// in-app Select: type filter opens a styled list (not the WebView dialog) and filters by expense
+await page.locator('.filters .pk-trigger').first().click();
+ok('select opens in-app listbox', (await page.locator('[role="listbox"] [role="option"]').count()) >= 4);
+await page.locator('[role="option"]', { hasText: 'هزینه' }).click();
+await page.waitForTimeout(200);
+ok('select filters the list', (await page.locator('[role="listbox"]').count()) === 0 && (await page.locator('.filters .pk-trigger').first().innerText()).includes('هزینه'));
 
 // every page's add dialog opens and closes
 for (const [route, label] of [['budgets', 'بودجه جدید'], ['goals', 'هدف جدید'], ['recurring', 'تراکنش تکراری جدید'], ['categories', 'دسته جدید']]) {

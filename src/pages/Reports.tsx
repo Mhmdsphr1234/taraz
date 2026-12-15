@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, CardHeader, Empty, Field, Money, PageHeader, Segmented } from '../components/ui';
-import { AccountSelect, DateInput } from '../components/inputs';
+import { AccountSelect, DateInput, categoryOptions } from '../components/inputs';
+import { Select } from '../components/Picker';
 import { BarChart, HBars, LineChart } from '../components/charts';
 import { addDays, addMonthsStart, monthName, monthRange, yearRange } from '../lib/dates';
 import { balanceHistory, daysInRange, matchesFilter, summarize } from '../lib/reports';
@@ -104,10 +105,7 @@ export default function Reports() {
           {preset === 'custom' && <Field label={t('date_to')}><DateInput value={cTo} onChange={(v) => v && setCTo(v)} /></Field>}
           <Field label={t('account')}><AccountSelect accounts={data.accounts} value={acc} onChange={setAcc} allowAll /></Field>
           <Field label={t('category')}>
-            <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
-              <option value="">{t('all')}</option>
-              {data.categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {catName(c)}</option>)}
-            </select>
+            <Select value={cat} onChange={setCat} options={categoryOptions(data.categories, catName, t('all'))} />
           </Field>
         </div>
         <p className="muted text-[12.5px] m-0">{date(from)} – {date(to)} · {t('pdf_hint')}</p>

@@ -198,6 +198,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
+/** Same context, or null outside the provider (pickers rendered in unit tests). */
+export function useAppOptional(): Ctx | null {
+  return useContext(AppContext);
+}
+
 export function useApp(): Ctx {
   const c = useContext(AppContext);
   if (!c) throw new Error('useApp outside provider');

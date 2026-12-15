@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileSpreadsheet, FileText, HandCoins, Pencil, Plus, Printer, Trash2, UserRound, X } from 'lucide-react';
 import { useApp } from '../hooks/app';
 import { Card, Empty, Field, Modal, Money, PageHeader, ProgressBar, Segmented, Switch } from '../components/ui';
-import { AmountInput, DateInput, parseAmount } from '../components/inputs';
+import { AccountSelect, AmountInput, DateInput, parseAmount } from '../components/inputs';
+import { Select } from '../components/Picker';
 import { db } from '../db/db';
 import { AppError, deleteDebt, deleteDebtPayment, renamePerson, saveDebt, saveDebtPayment } from '../db/repo';
 import { addDays, diffDays } from '../lib/dates';
@@ -127,25 +128,22 @@ export default function Debts() {
         {view === 'list' && (
           <div className="filters compact !mb-0">
             <Field label={t('type')}>
-              <select className="select" value={kind} onChange={(e) => setKind(e.target.value as '' | DebtKind)}>
-                <option value="">{t('all')}</option>
-                <option value="owe">{t('debt_owe')}</option>
-                <option value="owed">{t('debt_owed')}</option>
-              </select>
+              <Select value={kind} onChange={(v) => setKind(v as '' | DebtKind)} options={[
+                { value: '', label: t('all') },
+                { value: 'owe', label: t('debt_owe') },
+                { value: 'owed', label: t('debt_owed') }
+              ]} />
             </Field>
             <Field label={t('status')}>
-              <select className="select" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
-                <option value="open">{t('debt_open')}</option>
-                <option value="overdue">{t('overdue')}</option>
-                <option value="settled">{t('debt_settled')}</option>
-                <option value="">{t('all')}</option>
-              </select>
+              <Select value={status} onChange={(v) => setStatus(v as StatusFilter)} options={[
+                { value: 'open', label: t('debt_open') },
+                { value: 'overdue', label: t('overdue') },
+                { value: 'settled', label: t('debt_settled') },
+                { value: '', label: t('all') }
+              ]} />
             </Field>
             <Field label={t('person')}>
-              <select className="select" value={person} onChange={(e) => setPerson(e.target.value)}>
-                <option value="">{t('all')}</option>
-                {people.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-              </select>
+              <Select value={person} onChange={setPerson} options={[{ value: '', label: t('all') }, ...people.map((p) => ({ value: p.key, label: p.name }))]} />
             </Field>
           </div>
         )}
@@ -283,14 +281,8 @@ function useMoveAccounts(keep: string) {
 }
 
 function AccountPick({ value, onChange, keep }: { value: string; onChange: (v: string) => void; keep: string }) {
-  const { num, balances, unit } = useApp();
   const accounts = useMoveAccounts(keep);
-  return (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
-      {!value && <option value="">—</option>}
-      {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {num(balances.get(a.id) ?? 0)} {unit}</option>)}
-    </select>
-  );
+  return <AccountSelect accounts={accounts} value={value} onChange={onChange} />;
 }
 
 export function DebtForm({ initial, onClose }: { initial: Partial<Debt>; onClose: () => void }) {

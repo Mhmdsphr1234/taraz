@@ -129,6 +129,19 @@ async function scenario({ id, width, height, lang, theme, name }) {
   await page.waitForTimeout(350);
   results['txn-form'] = await overflow(page);
   await page.screenshot({ path: `${OUT}${id}-add-txn.png` });
+  // in-app pickers (1.5.1): card picker + date picker in the add sheet, select sheets on the transactions page
+  const shot = async (name) => { await page.waitForSelector('.pk'); await page.waitForTimeout(350); results[name] = await overflow(page); await page.screenshot({ path: `${OUT}${id}-${name}.png` }); await page.keyboard.press('Escape'); await page.waitForTimeout(150); };
+  await page.locator('.sheet .pk-trigger:not(.pk-date)').first().click();
+  await shot('card-picker');
+  await page.locator('.sheet .pk-date').click();
+  await shot('date-picker');
+  await page.keyboard.press('Escape');
+  await page.goto(BASE + '#/transactions');
+  await page.waitForSelector('.filters .pk-trigger');
+  await page.locator('.filters .pk-trigger').first().click();
+  await shot('select-sheet');
+  await page.locator('.filters .pk-trigger').nth(2).click();
+  await shot('select-search');
   report.push({ id, width, lang, theme, transactions: counts, seedMs, errors, results });
   await browser.close();
 }
