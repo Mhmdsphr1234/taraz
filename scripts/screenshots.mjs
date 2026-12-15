@@ -57,7 +57,7 @@ async function setup(page, lang, name) {
   await page.waitForSelector('#demo-btn');
   if (lang === 'en') await page.locator('.seg button', { hasText: 'English' }).click();
   await page.locator('.seg button', { hasText: lang === 'fa' ? 'تومان' : 'Toman' }).click();
-  await page.locator('.center-screen input').first().fill(name);
+  if (name) await page.locator('.center-screen input').first().fill(name);
   const t0 = Date.now();
   await page.click('#demo-btn');
   await page.waitForSelector('.stats', { timeout: 60000 });
@@ -133,6 +133,7 @@ async function scenario({ id, width, height, lang, theme, name }) {
   await browser.close();
 }
 
+// No profile name: screenshots show the plain greeting (no real names in public images).
 // ONLY=mobile-fa-dark node scripts/screenshots.mjs  -> run one scenario
 const ONLY = process.env.ONLY;
 const run = (o) => (!ONLY || ONLY === o.id ? scenario(o) : Promise.resolve());
